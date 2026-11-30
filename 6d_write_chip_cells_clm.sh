@@ -92,33 +92,31 @@ col () {   # col <file> <header-name>  -> 1-based index, resolved BY NAME
 # under the wrong individual, so it is checked, not assumed.
 # ---------------------------------------------------------------------------
 declare -A MODEL_VCF=()
+# The real genomes' contig name for this chromosome, from 6c's BCF ("chr1" in
+# the panel). The chip-site targets and the simulated VCFs are written on the
+# same name: until 30 Nov the targets were "1" and the simulated VCFs "1"
+# while the real BCF said "chr1", so the real part matched no site and
+# bcftools merge -0 set every real genome to 0/0 -- with the sample count
+# still right.
+REAL_BCF="${REAL_DIR}/benchmark_real.${CHR}.bcf"
+CONTIG="chr${CHR_N}"
+if [[ -s "$REAL_BCF" ]]; then
+    CONTIG=$(bcftools index -s "$REAL_BCF" | awk 'NR==1{print $1}')
+    [[ -n "$CONTIG" ]] || { echo "ERROR: ${REAL_BCF} has no indexed records" >&2; exit 1; }
+fi
+echo "[$(date +%T)] [${CHR}] contig name: ${CONTIG}"
 prepare_model () {
     local model="$1"
     [[ -n "${MODEL_VCF[$model]:-}" ]] && return 0
-    local haps="${SIMSET_DIR}/${CHR}/${model}.${CHR}.haps"
-    local samp="${SIMSET_DIR}/${CHR}/${model}.${CHR}.sample"
-    if [[ ! -s "$haps" ]]; then
-        echo "  [${model}] no .haps for ${CHR} -- run 6b first; skipping model" >&2
+    if [[ ! -s "${SIMSET_DIR}/${CHR}/${model}.${CHR}.phgeno" ]]; then
+        echo "  [${model}] not simulated on ${CHR} (no .phgeno) -- run 6b first; skipping model" >&2
         MODEL_VCF[$model]="MISSING"
         return 0
     fi
-    local n_want n_have
-    n_want=$(awk -F'\t' -v c="$C_SIM_MODEL" -v m="$model" 'NR>1 && $c==m' "$SIM_MANIFEST" | wc -l)
-    # .haps columns: 5 leading fields then 2 per individual.
-    n_have=$(awk 'NR==1{print int((NF-5)/2); exit}' "$haps")
-    if [[ "$n_want" -ne "$n_have" ]]; then
-        echo "ERROR: ${model} ${CHR}: .haps carries ${n_have} individuals but the
-       roster lists ${n_want}. reheader -s renames POSITIONALLY, so a
-       mismatch would put genotypes under the wrong sim_id. Re-run 6b for
-       this model rather than shipping a shifted cohort." >&2
-        exit 4
-    fi
-    awk -F'\t' -v c="$C_SIM_MODEL" -v i="$C_SIM_ID" -v m="$model" \
-        'NR>1 && $c==m {print $i}' "$SIM_MANIFEST" > "${model}.names"
-    plink2 --haps "$haps" --sample "$samp" --export vcf bgz \
-           --out "${model}.raw" --silent
-    bcftools reheader -s "${model}.names" -o "${model}.vcf.gz" "${model}.raw.vcf.gz"
-    bcftools index -f -t "${model}.vcf.gz"
+    # One VCF per model, built from 6b's .phgeno by the shared helper (6e uses
+    # the same one): names are the roster's sim_ids in order, checked.
+    bash "${REPO_DIR}/scripts/simset-model-vcf.sh" "${SIMSET_DIR}/${CHR}" "$model" "$CHR" \
+         "$SIM_MANIFEST" "$CONTIG" "${WORK}/${model}.vcf.gz"
     MODEL_VCF[$model]="${WORK}/${model}.vcf.gz"
 }
 
@@ -166,7 +164,7 @@ for CHIP in $CHIPS; do
     fi
     N_SITES=$(wc -l < "$POS")
     [[ "$N_SITES" -gt 0 ]] || { echo "ERROR: no ${CHR} sites for ${CELL}" >&2; exit 1; }
-    awk -v c="$CHR_N" '$1==c' "$POS" > "${CELL}.pos38.chr.txt"
+    awk -v c="$CHR_N" -v k="$CONTIG" '$1==c {print k"\t"$2}' "$POS" > "${CELL}.pos38.chr.txt"
     N_CHR=$(wc -l < "${CELL}.pos38.chr.txt")
     echo "[$(date +%T)] [${CHR}] [${CELL}] ${N_CHR} chip sites on this chromosome"
     [[ "$N_CHR" -gt 0 ]] || { echo "  no sites on ${CHR}; skipping"; continue; }

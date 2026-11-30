@@ -283,7 +283,18 @@ if [[ ! -s "$SNP" ]]; then
     # chr10-chr19 and depended on sort order to pick the right one.
     GMAP="${GMAP_DIR}/${CHR}.hg38.gmap.txt"
     [[ -s "$GMAP" ]] || { echo "ERROR: no genetic map ${GMAP}" >&2; exit 1; }
-    perl "$INSERT_MAP" "${CHR}_sites.bim" "$GMAP" > "${CHR}.pos"
+    # insert-map.pl SKIPS the map's first line as a header and gives any SNP
+    # outside the map physical position 0 AND map position 0. Our maps have no
+    # header (line 1 is "1 0 0"), so the map effectively started at line 2
+    # (chr1 55,550; chr21 5,123,929; chr22 15,287,922), and SNPs past the last
+    # line (chr1 248,924,793) were zeroed too. The mixer asserts strictly
+    # increasing positions, so two such SNPs abort it -- reproduced 30 Nov with
+    # the cluster's insert-map.pl and a mixer built from admix-simu's source.
+    # A header line restores line 1, and a flat point after the last line
+    # keeps the chromosome's tail inside the map (no recombination past it).
+    GMAP_X="${CHR}.gmap.for_insert_map.txt"
+    { echo "position rate cM"; cat "$GMAP"; awk 'END {print 999999999, 0, $3}' "$GMAP"; } > "$GMAP_X"
+    perl "$INSERT_MAP" "${CHR}_sites.bim" "$GMAP_X" > "${CHR}.pos"
     # insert-map.pl writes the .bim layout (chr id map pos a1 a2) with the map
     # position filled in; the mixer reads "%s %d %lf %d %c %c" -- name, INTEGER
     # chromosome, Morgans, position, two single-letter alleles (main.cc
@@ -293,13 +304,17 @@ if [[ ! -s "$SNP" ]]; then
     awk '{ print $1":"$4"_"$5"_"$6, $1, $3, $4, $5, $6 }' "${CHR}.pos" > "$SNP"
     [[ -s "$SNP" ]] || { echo "ERROR: ${SNP} is empty" >&2; exit 1; }
 fi
-# The mixer parses until the first line that does not fit, silently; check the
-# layout and that it covers every site the donor haplotypes carry.
+# The mixer parses until the first line that does not fit, silently, and
+# aborts on a position that does not increase; check the layout, the mixer's
+# own ordering rule (positions strictly increasing and > 0, map positions not
+# decreasing), and that it covers every site the donor haplotypes carry.
 BAD_SNP=$(awk 'NF != 6 || $2 !~ /^[0-9]+$/ || $3 !~ /^[0-9.eE+-]+$/ || $4 !~ /^[0-9]+$/ \
-               || length($5) != 1 || length($6) != 1 {n++} END {print n + 0}' "$SNP")
+               || length($5) != 1 || length($6) != 1 || $4 + 0 <= 0 \
+               || (NR > 1 && ($4 + 0 <= p4 || $3 + 0 < p3)) {n++}
+               {p3 = $3 + 0; p4 = $4 + 0} END {print n + 0}' "$SNP")
 N_PHG=$(wc -l < "${COMPONENTS[0]}.phgeno")
 if [[ "$BAD_SNP" -gt 0 || "$(wc -l < "$SNP")" -ne "$N_PHG" ]]; then
-    echo "ERROR: ${SNP}: ${BAD_SNP} line(s) not 'name chr(int) morgans pos a1 a2', or $(wc -l < "$SNP") lines for ${N_PHG} sites." >&2
+    echo "ERROR: ${SNP}: ${BAD_SNP} line(s) not 'name chr(int) morgans pos a1 a2' with positions increasing, or $(wc -l < "$SNP") lines for ${N_PHG} sites." >&2
     head -3 "$SNP" >&2
     exit 1
 fi
@@ -389,7 +404,12 @@ while IFS=$'\t' read -r model comps props gen; do
     n=$(awk -F'\t' -v m="$model" 'NR>1 && $2==m' "$INDIV_TSV" | wc -l)
     prefix="${model}.${CHR}"
 
-    if [[ -s "${prefix}.hanc" && -s "${prefix}.haps" ]]; then
+    # Done = the three files every model writes. It tested .haps, which a
+    # single-batch model never wrote (so it re-simulated on every re-run and
+    # overwrote its archived .bp) and which a batched model filled with a
+    # layout note (now .batches; the real SHAPEIT .haps/.sample are built
+    # from the .phgeno by scripts/simset-model-vcf.sh, for 6d and 6e).
+    if [[ -s "${prefix}.hanc" && -s "${prefix}.hanc2" && -s "${prefix}.phgeno" ]]; then
         echo "[$(date +%T)] [${CHR}] [${model}] already done (n=${n}), skipping"
         continue
     fi
@@ -433,7 +453,7 @@ while IFS=$'\t' read -r model comps props gen; do
             for(s=1;s<=ns;s++) print line }' > "${prefix}.hanc2"
         # A NON-empty marker: the already-done check above tests -s, so an
         # empty one re-simulated every control on every re-run.
-        echo "# ${model} ${CHR}: gen-0 control, n=${n}, donor haplotype pairs sampled (seed ${SEED_BASE}${CHR_N}), no admix-simu run" > "${prefix}.haps"
+        echo "# ${model} ${CHR}: gen-0 control, n=${n}, donor haplotype pairs sampled (seed ${SEED_BASE}${CHR_N}), no admix-simu run" > "${prefix}.batches"
         echo "${model} gen0 control component=${comp} n=${n}" > "${prefix}.provenance"
         continue
     fi
@@ -523,6 +543,7 @@ while IFS=$'\t' read -r model comps props gen; do
     if [[ "$NBATCH" -eq 1 ]]; then
         mv "${prefix}.b1.hanc" "${prefix}.hanc"
         [[ -s "${prefix}.b1.phgeno" ]] && mv "${prefix}.b1.phgeno" "${prefix}.phgeno"
+        { echo "# ${model} ${CHR}: 1 batch, n=${n}"; cat "${prefix}.batchlist"; } > "${prefix}.batches"
         cp "${PROV_DIR}/${prefix}.b1.dat" "${PROV_DIR}/${prefix}.dat" 2>/dev/null || true
     else
         width=$(head -1 "${prefix}.b1.hanc" | tr -d '\n' | wc -c)
@@ -534,15 +555,12 @@ while IFS=$'\t' read -r model comps props gen; do
         if ls "${prefix}".b*.phgeno >/dev/null 2>&1; then
             paste -d '' $(awk '{printf "%s.phgeno ", $0}' "${prefix}.batchlist") > "${prefix}.phgeno"
         fi
-        # NOT an empty .haps. The already-done check at the top of this loop
-        # tests `-s`, so a zero-byte marker never satisfies it: the model would
-        # re-simulate on every rerun and overwrite its archived .bp files --
-        # destroying the only thing that makes a unit reproducible. Record the
-        # batch layout instead, which is both non-empty and useful.
+        # The batch layout, for the record (it was written under the .haps
+        # name until 30 Nov; 6d read it as haplotypes and stopped).
         {
             echo "# ${model} ${CHR}: ${NBATCH} batch(es), n=${n}"
             cat "${prefix}.batchlist"
-        } > "${prefix}.haps"
+        } > "${prefix}.batches"
         # The model's .dat records the FULL n; the per-batch ones are archived.
         write_dat "$model" "$comps" "$props" "$gen" "$n" "${prefix}.dat"
         cp "${prefix}.dat" "${PROV_DIR}/${prefix}.dat"

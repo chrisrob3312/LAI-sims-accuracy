@@ -170,7 +170,20 @@ G. BENCHMARKING COHORT   after 4a, run by hand (section 13)
     "name chr(int) Morgans pos a1 a2", as 2b does; ADMIX_MIXER points the
     repo's seeded simu-mix at the compiled mixer; controls write .hanc and
     .hanc2 in the same layouts as the other models; chrN/.done marks a
-    finished chromosome. Run end to end on a synthetic chr1 under bash 4.2)
+    finished chromosome. Run end to end on a synthetic chr1 under bash 4.2.
+    Later the same day: insert-map.pl is given a map with a header line and
+    a flat end point -- it skips line 1 as a header, our maps have none,
+    and it zeroes the physical position of any SNP outside the map, which
+    an asserting mixer aborts on; done = .hanc + .hanc2 + .phgeno, since a
+    single-batch model never wrote the .haps the old test needed; layout
+    notes go to .batches)
+  scripts/simset-model-vcf.sh           one model x chromosome as a VCF for
+    6d and 6e: SHAPEIT .haps/.sample built from 6b's .phgeno (kept in the
+    simset), sample names = sim_ids in roster order, contig = the real
+    genomes' ("chr1"). Until 30 Nov 6d and 6e read .haps/.sample 6b never
+    wrote, and wrote the simulated VCFs on "1" against real BCFs on "chr1":
+    bcftools merge -0 then put every real genome at 0/0 in every cell, and
+    6e skipped the models without a word. 6e: CHROMS=<list> for a test.
   6c_extract_real_test_genomes_clm.sh   real test genomes per chromosome
   6d_write_chip_cells_clm.sh            chip x build x chr cells (native hg19
                                         manifest; swap / flip handled)

@@ -76,36 +76,30 @@ WORK="${OUTDIR}/.work"; rm -rf "$WORK"; mkdir -p "$WORK" "$OUTDIR"; cd "$WORK"
 
 # --- per chromosome: real + every simulated model, merged ------------------
 MERGED=()
-for c in $(seq 1 22); do
+# CHROMS narrows the run for a test (e.g. CHROMS=22); the default is all 22.
+for c in ${CHROMS:-$(seq 1 22)}; do
     CHR="chr${c}"
     parts=()
     real="${REAL_DIR}/benchmark_real.${CHR}.bcf"
+    # The real genomes' contig name ("chr1" in the panel); every simulated VCF
+    # is written on it, or bcftools merge -0 puts the real genomes at 0/0 on
+    # every simulated site (see scripts/simset-model-vcf.sh).
+    contig="chr${c}"
     if [[ -s "$real" ]]; then
+        contig=$(bcftools index -s "$real" | awk 'NR==1{print $1}')
         bcftools view -Oz -o "real.${CHR}.vcf.gz" "$real"
         bcftools index -f -t "real.${CHR}.vcf.gz"
         parts+=("real.${CHR}.vcf.gz")
     fi
     while read -r model; do
         [[ -n "$model" ]] || continue
-        haps="${SIMSET_DIR}/${CHR}/${model}.${CHR}.haps"
-        samp="${SIMSET_DIR}/${CHR}/${model}.${CHR}.sample"
-        [[ -s "$haps" && -s "$samp" ]] || continue
-        n_want=$(awk -F'\t' -v m="$model" 'NR>1 && $2==m' "$SIM_MANIFEST" | wc -l)
-        n_have=$(awk 'NR==1{print int((NF-5)/2); exit}' "$haps")
-        if [[ "$n_want" -ne "$n_have" ]]; then
-            echo "ERROR: ${model} ${CHR}: .haps has ${n_have} individuals, roster says
-       ${n_want}. reheader renames POSITIONALLY, so kinship would be reported
-       under the wrong ids." >&2
-            exit 4
-        fi
-        awk -F'\t' -v m="$model" 'NR>1 && $2==m {print $1}' "$SIM_MANIFEST" > "${model}.names"
-        plink2 --haps "$haps" --sample "$samp" --export vcf bgz \
-               --out "${model}.${CHR}.raw" --threads "$THREADS" --silent
-        bcftools reheader -s "${model}.names" \
-                 -o "${model}.${CHR}.vcf.gz" "${model}.${CHR}.raw.vcf.gz"
-        bcftools index -f -t "${model}.${CHR}.vcf.gz"
+        # Every model of the roster, or stop: until 30 Nov a model without a
+        # .haps/.sample was skipped without a word -- and 6b never wrote them,
+        # so kinship would have covered the real genomes alone.
+        bash "${REPO_DIR}/scripts/simset-model-vcf.sh" "${SIMSET_DIR}/${CHR}" "$model" "$CHR" \
+             "$SIM_MANIFEST" "$contig" "${model}.${CHR}.vcf.gz"
         parts+=("${model}.${CHR}.vcf.gz")
-    done < <(awk -F'\t' 'NR>1{print $2}' "$SIM_MANIFEST" | sort -u)
+    done < <(awk -F'\t' 'NR==1{for(i=1;i<=NF;i++) if($i=="model") m=i; next} {print $m}' "$SIM_MANIFEST" | sort -u)
 
     [[ ${#parts[@]} -gt 0 ]] || { echo "[$(date +%T)] ${CHR}: no inputs, skipping"; continue; }
     if [[ ${#parts[@]} -eq 1 ]]; then
@@ -137,6 +131,8 @@ plink2 --vcf cohort.all.vcf.gz --maf "$MAF" --snps-only --max-alleles 2 \
        --indep-pairwise $PRUNE --out prune --threads "$THREADS" --silent
 echo "[$(date +%T)] $(wc -l < prune.prune.in) markers kept"
 
+# ${a[@]+"${a[@]}"} below: the cluster's bash 4.2 calls an EMPTY array
+# unbound under set -u, and KFILT is empty by default (unfiltered table).
 KFILT=(); [[ -n "$KING_MIN" ]] && KFILT=(--king-table-filter "$KING_MIN")
 if [[ -z "$KING_MIN" ]]; then
     echo "[$(date +%T)] king table UNFILTERED (contract: identity/king.kin0)"
@@ -144,7 +140,7 @@ else
     echo "[$(date +%T)] king table filtered at ${KING_MIN} -- NOT contract-conformant"
 fi
 plink2 --vcf cohort.all.vcf.gz --extract prune.prune.in \
-       --make-king-table "${KFILT[@]}" \
+       --make-king-table ${KFILT[@]+"${KFILT[@]}"} \
        --out "${OUTDIR}/cohort_king" --threads "$THREADS" --silent
 
 KT="${OUTDIR}/cohort_king.kin0"
