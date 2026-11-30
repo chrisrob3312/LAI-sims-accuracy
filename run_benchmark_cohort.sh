@@ -368,12 +368,36 @@ stop_sub () {
 # A stage whose job is still queued or running is not queued again: two
 # copies would write one tree. Later stages depend on the queued one instead.
 # (The publication driver refuses the same way.)
-queued_id () {   # <job name> -> the base id of a queued/running job of that name
+queued_id () {   # <job name> -> the base id of a LIVE queued/running job of that name
     command -v squeue > /dev/null || return 0
-    squeue -h -u "${USER:-$(id -un)}" -n "$1" -o '%F' | sort -u | head -1
+    squeue -h -u "${USER:-$(id -un)}" -n "$1" -o '%F %r' \
+        | awk '$2 != "DependencyNeverSatisfied" {print $1}' | sort -u | head -1
+}
+# A job pending on DependencyNeverSatisfied waits on a job that failed and will
+# never start. It is not "already queued": counting it so would leave the stage
+# unqueued for good (30 Nov: 6b failed, and 6d/6e sat behind it). Stop and name
+# it; cancelling is the user's call. A dry run only says so.
+refuse_dead () {   # <job name>...
+    command -v squeue > /dev/null || return 0
+    local n dead=""
+    for n in "$@"; do
+        dead+=$(squeue -h -u "${USER:-$(id -un)}" -n "$n" -t PD -o '%F %r' \
+                | awk -v n="$n" '$2 == "DependencyNeverSatisfied" {print " " $1 " (" n ")"}' | sort -u | tr -d '\n')
+    done
+    [[ -z "$dead" ]] && return 0
+    say "queued but never able to start -- a job they wait on failed:${dead}"
+    if [[ "$DRY" == 1 ]]; then
+        say "    DRY RUN: a real run stops here until they are cancelled"
+        return 0
+    fi
+    say "    Cancel them (scancel <id> ...) and re-run; those stages are then queued afresh."
+    exit 1
 }
 n_done () { ls "$1" 2>/dev/null | grep -c . || true; }
 
+if want simulate || want cells || want kinship; then
+    refuse_dead 6b_simset 6c_real 6d_cells 6e_kinship
+fi
 if want simulate; then
     head_ simulate "6b simulate + 6c real genomes"
     N_SIM_CHR=$(ls -d "${SIMSET_DIR}"/chr* 2>/dev/null | wc -l)

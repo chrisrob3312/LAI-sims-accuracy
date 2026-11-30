@@ -155,7 +155,9 @@ G. BENCHMARKING COHORT   after 4a, run by hand (section 13)
     redone when any changes; assemble/report redo when their inputs are newer;
     a simset or real set older than the roster stops the run (move it aside).
     30 Nov: a stage whose job is still queued or running (6b_simset, 6c_real,
-    6d_cells, 6e_kinship) is not queued again -- later stages depend on it; a
+    6d_cells, 6e_kinship) is not queued again -- later stages depend on it;
+    one pending on DependencyNeverSatisfied (it waits on a failed job) stops
+    the run with its id, to cancel before re-running; a
     refused sbatch stops the run with sbatch's own message (it was sent to
     /dev/null); and 6d/6e are queued when 6b/6c are not submitted in the
     same run (the cluster's bash 4.2 called the empty dependency array
