@@ -153,7 +153,13 @@ G. BENCHMARKING COHORT   after 4a, run by hand (section 13)
   run_benchmark_cohort.sh drives all of G; every skip is "present AND current"
     (19 Nov): the split is stamped with the table, KING file and settings and
     redone when any changes; assemble/report redo when their inputs are newer;
-    a simset or real set older than the roster stops the run (move it aside)
+    a simset or real set older than the roster stops the run (move it aside).
+    30 Nov: a stage whose job is still queued or running (6b_simset, 6c_real,
+    6d_cells, 6e_kinship) is not queued again -- later stages depend on it; a
+    refused sbatch stops the run with sbatch's own message (it was sent to
+    /dev/null); and 6d/6e are queued when 6b/6c are not submitted in the
+    same run (the cluster's bash 4.2 called the empty dependency array
+    unbound, which left 6d/6e unqueued with no error but a blank job id)
   6b_simulate_benchmark_cohort_clm.sh   every model of models.tsv (11, 1,600 since 18 Nov) + truth
   6c_extract_real_test_genomes_clm.sh   real test genomes per chromosome
   6d_write_chip_cells_clm.sh            chip x build x chr cells (native hg19

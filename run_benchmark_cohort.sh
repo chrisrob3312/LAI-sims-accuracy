@@ -250,14 +250,14 @@ if want split; then
         _split_t0="${REFS}/.split_started"; [[ "$DRY" == 1 ]] || touch "$_split_t0"
         REL=(); [[ -s "$KING_TSV" ]] && REL=(--relatedness "$KING_TSV")
         run python3 -I "$SPLITTER" --panel "$PANEL_TSV" --out "$REFS" \
-            --mode lai --suffix "$LAI_SUFFIX" "${REL[@]}" || FAILED=1
+            --mode lai --suffix "$LAI_SUFFIX" ${REL[@]+"${REL[@]}"} || FAILED=1
         run python3 -I "$SPLITTER" --panel "$PANEL_TSV" --out "$REFS" \
             --mode benchmark --suffix "$BENCH_SUFFIX" --pool-column "$BENCH_POOL_COLUMN" \
             --test-holdout "$TEST_HOLDOUT" \
             --no-donor-superpops "$NO_DONOR_SUPERPOPS" \
             --ref-share "$REF_SHARE" --ref-min "$REF_MIN" --ref-min-per-pop "$REF_MIN_PER_POP" \
             --pop-aliases "${REPO_DIR}/reference_ids/population_aliases.tsv" \
-            "${REL[@]}" || FAILED=1
+            ${REL[@]+"${REL[@]}"} || FAILED=1
         # Stamp only when both modes really rewrote their lists (a crash
         # before writing leaves the old lists, which must not pass as current).
         if [[ "$DRY" != 1 ]]; then
@@ -344,10 +344,33 @@ fi
 SIMSET_DIR="${SIMSET_DIR:-${PROJECT_ROOT}/06_benchmark_simset}"
 REAL_DIR="${REAL_DIR:-${PROJECT_ROOT}/07_benchmark_real}"
 JOB_6B=""; JOB_6C=""
-sub () {   # sub <script> [extra sbatch args...] -> prints the job id
+sub () {   # sub <script> [extra sbatch args...] -> prints the job id, or fails
     local script="$1"; shift
     if [[ "$DRY" == 1 ]]; then printf 'DRYRUN'; return 0; fi
-    sbatch --parsable "$@" "$script" 2>/dev/null
+    # sbatch's stderr is SHOWN (it used to go to /dev/null): this cluster's
+    # job_submit plugin prints an informational line there for every job, and
+    # a refused submission (QOS limit, bad option) says why there and nowhere
+    # else. The id is read from stdout ("id" or "id;cluster").
+    local out jid
+    out=$(sbatch --parsable "$@" "$script") || return 1
+    jid=$(printf '%s\n' "$out" | awk -F';' '$1 ~ /^[0-9]+$/ {id = $1} END {print id}')
+    [[ -n "$jid" ]] || return 1
+    printf '%s' "$jid"
+}
+# A failed sbatch STOPS the run. Carrying on would queue 6d/6e against a job
+# that does not exist, or with no dependency at all, and they would start
+# before their inputs.
+stop_sub () {
+    say "$1: sbatch FAILED (its message is above) -- stopping; nothing after it is queued."
+    say "    Fix the cause and re-run: finished and queued stages are not repeated."
+    exit 1
+}
+# A stage whose job is still queued or running is not queued again: two
+# copies would write one tree. Later stages depend on the queued one instead.
+# (The publication driver refuses the same way.)
+queued_id () {   # <job name> -> the base id of a queued/running job of that name
+    command -v squeue > /dev/null || return 0
+    squeue -h -u "${USER:-$(id -un)}" -n "$1" -o '%F' | sort -u | head -1
 }
 n_done () { ls "$1" 2>/dev/null | grep -c . || true; }
 
@@ -367,19 +390,29 @@ if want simulate; then
         say "    Move it aside first (mv ${REAL_DIR} ${REAL_DIR}.old_\$(date +%Y%m%d)), then re-run."
         exit 1
     fi
-    if [[ "$N_SIM_CHR" -ge 22 ]] && ! forced simulate; then
+    # The queue is checked FIRST: a running 6b creates its chromosome dirs as
+    # it goes, so "22 present" can be true while it is still writing.
+    Q6B=$(queued_id 6b_simset)
+    if [[ -n "$Q6B" ]]; then
+        say "6b: already queued or running as job ${Q6B} -- not queueing a second copy"
+        JOB_6B="$Q6B"
+    elif [[ "$N_SIM_CHR" -ge 22 ]] && ! forced simulate; then
         say "6b: ${N_SIM_CHR} chromosome dirs present and current, skipping"
     else
         say "6b: ${N_SIM_CHR}/22 chromosomes present -- submitting"
-        JOB_6B=$(sub "${REPO_DIR}/6b_simulate_benchmark_cohort_clm.sh")
+        JOB_6B=$(sub "${REPO_DIR}/6b_simulate_benchmark_cohort_clm.sh") || stop_sub 6b
         say "6b: job ${JOB_6B}"
     fi
     N_REAL=$(n_done "${REAL_DIR}/benchmark_real.chr*.bcf")
-    if [[ "$N_REAL" -ge 22 ]] && ! forced simulate; then
+    Q6C=$(queued_id 6c_real)
+    if [[ -n "$Q6C" ]]; then
+        say "6c: already queued or running as job ${Q6C} -- not queueing a second copy"
+        JOB_6C="$Q6C"
+    elif [[ "$N_REAL" -ge 22 ]] && ! forced simulate; then
         say "6c: ${N_REAL} BCFs present, skipping"
     else
         say "6c: ${N_REAL}/22 BCFs present -- submitting"
-        JOB_6C=$(sub "${REPO_DIR}/6c_extract_real_test_genomes_clm.sh")
+        JOB_6C=$(sub "${REPO_DIR}/6c_extract_real_test_genomes_clm.sh") || stop_sub 6c
         say "6c: job ${JOB_6C}"
     fi
 fi
@@ -399,10 +432,18 @@ if want cells; then
     head_ cells "6d chip x build x chr"
     CELLS_DIR="${CELLS_DIR:-${PROJECT_ROOT}/08_chip_cells}"
     N_CELLS=$(n_done "${CELLS_DIR}/benchmark.*.bcf")
-    if [[ "$N_CELLS" -gt 0 ]] && ! forced cells; then
+    Q6D=$(queued_id 6d_cells)
+    if [[ -n "$Q6D" ]]; then
+        say "6d: already queued or running as job ${Q6D} -- not queueing a second copy"
+    elif [[ "$N_CELLS" -gt 0 ]] && ! forced cells; then
         say "${N_CELLS} cell file(s) present, skipping"
     else
-        JOB_6D=$(sub "${REPO_DIR}/6d_write_chip_cells_clm.sh" "${DEPARG[@]}")
+        # ${a[@]+"${a[@]}"}, not "${a[@]}": the cluster's bash (4.2) calls an
+        # EMPTY array unbound under set -u, and the error inside $(...) left
+        # the job id blank -- 6d and 6e were never queued whenever 6b and 6c
+        # were not submitted in the same run (a dry run, or a re-run after
+        # they finished). Reproduced with bash 4.2.24, 30 Nov.
+        JOB_6D=$(sub "${REPO_DIR}/6d_write_chip_cells_clm.sh" ${DEPARG[@]+"${DEPARG[@]}"}) || stop_sub 6d
         say "6d: job ${JOB_6D}${DEP:+ (after ${DEP})}"
         say "    only chips with a site list produce output; the rest skip"
     fi
@@ -414,10 +455,13 @@ fi
 if want kinship; then
     head_ kinship "6e genome-wide kinship"
     KOUT="${PROJECT_ROOT}/09_cohort_kinship/cohort_king.kin0"
-    if [[ -s "$KOUT" ]] && ! forced kinship; then
+    Q6E=$(queued_id 6e_kinship)
+    if [[ -n "$Q6E" ]]; then
+        say "6e: already queued or running as job ${Q6E} -- not queueing a second copy"
+    elif [[ -s "$KOUT" ]] && ! forced kinship; then
         say "present, skipping"
     else
-        JOB_6E=$(sub "${REPO_DIR}/6e_cohort_kinship_clm.sh" "${DEPARG[@]}")
+        JOB_6E=$(sub "${REPO_DIR}/6e_cohort_kinship_clm.sh" ${DEPARG[@]+"${DEPARG[@]}"}) || stop_sub 6e
         say "6e: job ${JOB_6E}${DEP:+ (after ${DEP})}"
     fi
 fi
