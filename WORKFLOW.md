@@ -915,7 +915,9 @@ vocabularies don't overlap.
   benchmark for a rule of the other project. `--mode lai` keeps `included`.
   A table from before the column stops the benchmark split with an error
   rather than silently splitting the old pool.
-- **Real homogeneous test genomes (18 Nov): `--test-holdout AFR=15,EAS=15,EUR=10`.**
+- **Real homogeneous test genomes (18 Nov): `--test-holdout AFR=15,EAS=15,EUR=10`;
+  MEN=10 and AMR=10 added 30 Nov, so every super-pop has homogeneous real
+  controls (OCE and SAS get theirs as reference-only groups).**
   With every homogeneous genome outside 1KG a donor, the K=7 split left ~27
   homogeneous real test genomes in all (OCE 15, SAS 10, EAS 1, EUR 1) beside
   ~670 admixed ones. The holdout takes a few back from the donors: stratified

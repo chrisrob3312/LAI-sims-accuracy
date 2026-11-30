@@ -89,7 +89,11 @@ BENCH_POOL_COLUMN="${BENCH_POOL_COLUMN:-homogeneous}"
 # most models draw on, so 10 (LAT3's EUR reuse 3.2x -> ~4.2x). Stratified over
 # populations, never leaving one under 3 donors or the super-pop under the
 # donor floor, and only genomes with no relative in the pool.
-TEST_HOLDOUT="${TEST_HOLDOUT:-AFR=15,EAS=15,EUR=10}"
+# 30 Nov: MEN 10 and AMR 10 as well, so every super-pop has homogeneous real
+# controls (OCE and SAS get theirs from the reference-only rule). MEN's 39
+# donors -> ~29 (MEN1 expected kinship 0.013 -> 0.017, MENEUR 0.0071 ->
+# 0.0082); AMR's 76 -> ~66 (NAT1 0.0066 -> 0.0076).
+TEST_HOLDOUT="${TEST_HOLDOUT:-AFR=15,EAS=15,EUR=10,MEN=10,AMR=10}"
 # The contract's reference share: AFR/EUR/EAS/SAS take their reference from
 # 1000 Genomes ONLY (spread over the 1KG populations, not the first IDs), NAT
 # adds half the MXB, MEN half its pool (0.33 until 18 Nov, which left MEN an

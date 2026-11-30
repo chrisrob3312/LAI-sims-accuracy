@@ -399,7 +399,10 @@ genome or two under 15.)
 ~96% admixed (~27 homogeneous: OCE 15, SAS 10, EAS 1, EUR 1). The split now
 takes a few homogeneous genomes back from the donors as `real_homogeneous`
 test genomes — AFR 15, EAS 15, EUR 10 (`--test-holdout`; EUR at the low end
-of 10–15 because its 42 donors are the thinnest pool most models use). The
+of 10–15 because its 42 donors are the thinnest pool most models use). On
+30 Nov MEN 10 and AMR 10 were added, so every super-pop has homogeneous real
+controls (OCE and SAS already had theirs as reference-only groups): MEN's 39
+donors become ~29 and AMR's 76 ~66. The
 13 populations with 3 or fewer donors stay donors: a reference that does
 not cover every lineage is what real data look like, and their gaps are
 reported for the methods.
