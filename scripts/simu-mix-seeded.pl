@@ -13,7 +13,13 @@ our $DONOR_LOG_FH;
 my $script_dir = $0;
 $script_dir =~ s#[^/]*$##;
 
-my $mix_program = "${script_dir}mixer";
+# The compiled mixer is expected beside this script, as in the admix-simu
+# folder -- but this copy lives in the repo's scripts/, which has no mixer, so
+# ADMIX_MIXER names it (6b and 2b export ${ADMIXSIMU_DIR}/mixer). Without it 6b
+# would have failed at its first admixed model (30 Nov), and the failure was
+# hidden: the call below pipes through tee, which reports success.
+my $mix_program = (defined $ENV{ADMIX_MIXER} && length $ENV{ADMIX_MIXER})
+                  ? $ENV{ADMIX_MIXER} : "${script_dir}mixer";
 
 my ($dat_file, $snp_file, $out_prefix);
 my @pop_names;
@@ -30,14 +36,18 @@ if (not defined $bp_file) {
   $bp_file = "$out_prefix.bp";
 
   # call simulator
+  -x $mix_program or die "Error: no executable mixer at $mix_program " .
+                         "(set ADMIX_MIXER to admix-simu's compiled mixer)\n";
   print "Calling simulator:\n";
   my $ret = system("$mix_program $dat_file $snp_file $bp_file | tee -a $out_prefix.log");
   system("sed -i 's/.*\\r//g' $out_prefix.log");
 
-  if ($ret != 0) {
+  # $ret is tee's status, not the mixer's: a mixer that died still "succeeds"
+  # here, so the breakpoints file is the real test.
+  if ($ret != 0 or not -s $bp_file) {
     # call failed: clean up
     &clean_up();
-    die "Failed to run simulator program $mix_program\n";
+    die "Failed to run simulator program $mix_program (no breakpoints in $bp_file; see $out_prefix.log)\n";
   }
 
   print "\nDone simulating break point locations.\n";

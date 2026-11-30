@@ -163,6 +163,14 @@ G. BENCHMARKING COHORT   after 4a, run by hand (section 13)
     same run (the cluster's bash 4.2 called the empty dependency array
     unbound, which left 6d/6e unqueued with no error but a blank job id)
   6b_simulate_benchmark_cohort_clm.sh   every model of models.tsv (11, 1,600 since 18 Nov) + truth
+    (30 Nov, before its first successful run -- job 3790302 stopped on the first:
+    donor lists found in either case, as the split writes them lower-case;
+    plink2 keep file "0 IID", as a --bcf import names samples; the extracted
+    haplotypes checked against the list; the .snp reshaped to the mixer's
+    "name chr(int) Morgans pos a1 a2", as 2b does; ADMIX_MIXER points the
+    repo's seeded simu-mix at the compiled mixer; controls write .hanc and
+    .hanc2 in the same layouts as the other models; chrN/.done marks a
+    finished chromosome. Run end to end on a synthetic chr1 under bash 4.2)
   6c_extract_real_test_genomes_clm.sh   real test genomes per chromosome
   6d_write_chip_cells_clm.sh            chip x build x chr cells (native hg19
                                         manifest; swap / flip handled)

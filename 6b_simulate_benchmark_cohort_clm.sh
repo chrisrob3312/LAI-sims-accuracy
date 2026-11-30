@@ -183,6 +183,10 @@ BP2ANC="${ADMIXSIMU_DIR}/bp2anc.pl"
 for p in "$INSERT_MAP" "$BP2ANC"; do
     [[ -s "$p" ]] || { echo "ERROR: missing ${p} (set ADMIXSIMU_DIR)" >&2; exit 1; }
 done
+# simu-mix-seeded.pl lives in the repo's scripts/, away from the compiled
+# mixer it calls; this tells it where the mixer is (see the script).
+export ADMIX_MIXER="${ADMIX_MIXER:-${ADMIXSIMU_DIR}/mixer}"
+[[ -x "$ADMIX_MIXER" ]] || { echo "ERROR: no executable mixer at ${ADMIX_MIXER} (set ADMIXSIMU_DIR or ADMIX_MIXER)" >&2; exit 1; }
 
 # The panel must be the 3,921-sample build, not the 3,448-sample July one.
 # Simulating from the old panel would silently drop SGDP, Almarri and the 60
@@ -212,10 +216,24 @@ mapfile -t COMPONENTS < <(awk -F'\t' 'NR>1{n=split($3, a, ","); for(i=1;i<=n;i++
 [[ ${#COMPONENTS[@]} -gt 0 ]] || { echo "ERROR: no components in $INDIV_TSV" >&2; exit 1; }
 echo "[$(date +%T)] [${CHR}] components needed: ${COMPONENTS[*]}"
 
+# The split writes LOWER-case names (afr_simulation_bench.txt); upper-case is
+# accepted too, as the assembler and check-simset-contract.py do. Until 30 Nov
+# only the upper-case name was tried, and all 22 tasks of job 3790302 stopped
+# here. The batch sizing below used the same wrong name with its error hidden,
+# and would have read 0 donors.
+donor_list () {   # <pool> -> its donor list (the lower-case name if neither exists)
+    local lc p
+    lc="${REFS}/$(tr 'A-Z' 'a-z' <<< "$1")_simulation_${BENCH_SUFFIX}.txt"
+    for p in "$lc" "${REFS}/${1}_simulation_${BENCH_SUFFIX}.txt"; do
+        [[ -s "$p" ]] && { echo "$p"; return 0; }
+    done
+    echo "$lc"
+}
+
 # --- extract each component's donor haplotypes ONCE ------------------------
 for comp in "${COMPONENTS[@]}"; do
     pool="${COMPONENT_POOL[$comp]:-$comp}"
-    keep="${REFS}/${pool}_simulation_${BENCH_SUFFIX}.txt"
+    keep=$(donor_list "$pool")
     if [[ ! -s "$keep" ]]; then
         echo "ERROR: no donor list ${keep} for component ${comp}.
        Run split-homog-donors-reference.py --mode benchmark --suffix ${BENCH_SUFFIX}" >&2
@@ -231,14 +249,27 @@ for comp in "${COMPONENTS[@]}"; do
     fi
     if [[ -s "${comp}.phgeno" ]]; then
         echo "[$(date +%T)] [${CHR}] ${comp}.phgeno present, reusing"
-        continue
+    else
+        echo "[$(date +%T)] [${CHR}] extracting ${comp} haps (${n_don} donors from ${pool})"
+        # "0 IID": a --bcf import names samples by IID with no FID, which
+        # plink2 matches as FID 0 (4a and 2b write their keep files the same
+        # way). "IID IID", as here until 30 Nov, matches nobody: "No samples
+        # remaining after main filters", exit 13 (plink2 v2.00a6).
+        plink2 --bcf "$PANEL" --keep <(awk 'NF && $1 !~ /^#/ {print 0, $1}' "$keep") \
+               --export haps --out "${comp}_${CHR}" --silent
+        # .phgeno = one line per site, concatenated 0/1 with no separators.
+        cut -d' ' -f 6- "${comp}_${CHR}.haps" | tr -d ' \t' > "${comp}.phgeno"
+        [[ -s "${comp}.phgeno" ]] || { echo "ERROR: ${comp}.phgeno is empty" >&2; exit 1; }
     fi
-    echo "[$(date +%T)] [${CHR}] extracting ${comp} haps (${n_don} donors from ${pool})"
-    plink2 --bcf "$PANEL" --keep <(awk 'NF && $1 !~ /^#/ {print $1"\t"$1}' "$keep") \
-           --export haps --out "${comp}_${CHR}" --silent
-    # .phgeno = one line per site, concatenated 0/1 with no separators.
-    cut -d' ' -f 6- "${comp}_${CHR}.haps" | tr -d ' \t' > "${comp}.phgeno"
-    [[ -s "${comp}.phgeno" ]] || { echo "ERROR: ${comp}.phgeno is empty" >&2; exit 1; }
+    # plink2 --keep skips a listed ID it cannot find WITHOUT an error, and the
+    # batch sizing below counts the haplotypes actually extracted -- so a short
+    # pool is a stop, not a smaller simulation nobody noticed.
+    got=$(head -1 "${comp}.phgeno" | tr -d '\n' | wc -c)
+    if [[ "$got" -ne $((2 * n_don)) ]]; then
+        echo "ERROR: ${comp}.phgeno holds ${got} haplotypes; ${keep} lists ${n_don} donors ($((2 * n_don)) haplotypes).
+       Some listed donors are not in ${PANEL} under that name." >&2
+        exit 1
+    fi
 done
 
 # --- the .snp file with cM positions, built once ---------------------------
@@ -248,10 +279,29 @@ if [[ ! -s "$SNP" ]]; then
     echo "[$(date +%T)] [${CHR}] building ${SNP}"
     plink2 --haps "${first}_${CHR}.haps" --sample "${first}_${CHR}.sample" \
            --make-just-bim --out "${CHR}_sites" --silent
-    GMAP=$(ls "${GMAP_DIR}"/*"${CHR}"*.txt* 2>/dev/null | head -1 || true)
-    [[ -n "$GMAP" ]] || { echo "ERROR: no genetic map for ${CHR} in ${GMAP_DIR}" >&2; exit 1; }
-    perl "$INSERT_MAP" "${CHR}_sites.bim" "$GMAP" > "$SNP"
+    # The map by its exact name, as 2b does. `ls *chr1*` also matched
+    # chr10-chr19 and depended on sort order to pick the right one.
+    GMAP="${GMAP_DIR}/${CHR}.hg38.gmap.txt"
+    [[ -s "$GMAP" ]] || { echo "ERROR: no genetic map ${GMAP}" >&2; exit 1; }
+    perl "$INSERT_MAP" "${CHR}_sites.bim" "$GMAP" > "${CHR}.pos"
+    # insert-map.pl writes the .bim layout (chr id map pos a1 a2) with the map
+    # position filled in; the mixer reads "%s %d %lf %d %c %c" -- name, INTEGER
+    # chromosome, Morgans, position, two single-letter alleles (main.cc
+    # Marker::readMarkerFile). 2b reshapes it with this awk; 6b used the .bim
+    # layout as-is until 30 Nov, so the mixer read "1" as a marker name and
+    # stopped parsing at the id column: no markers at all.
+    awk '{ print $1":"$4"_"$5"_"$6, $1, $3, $4, $5, $6 }' "${CHR}.pos" > "$SNP"
     [[ -s "$SNP" ]] || { echo "ERROR: ${SNP} is empty" >&2; exit 1; }
+fi
+# The mixer parses until the first line that does not fit, silently; check the
+# layout and that it covers every site the donor haplotypes carry.
+BAD_SNP=$(awk 'NF != 6 || $2 !~ /^[0-9]+$/ || $3 !~ /^[0-9.eE+-]+$/ || $4 !~ /^[0-9]+$/ \
+               || length($5) != 1 || length($6) != 1 {n++} END {print n + 0}' "$SNP")
+N_PHG=$(wc -l < "${COMPONENTS[0]}.phgeno")
+if [[ "$BAD_SNP" -gt 0 || "$(wc -l < "$SNP")" -ne "$N_PHG" ]]; then
+    echo "ERROR: ${SNP}: ${BAD_SNP} line(s) not 'name chr(int) morgans pos a1 a2', or $(wc -l < "$SNP") lines for ${N_PHG} sites." >&2
+    head -3 "$SNP" >&2
+    exit 1
 fi
 N_SITES=$(wc -l < "$SNP")
 echo "[$(date +%T)] [${CHR}] ${N_SITES} sites"
@@ -305,10 +355,15 @@ feasible_batch () {   # <components csv> <proportions csv> -> max n per batch
     for i in "${!ca[@]}"; do
         c="${ca[$i]}"; p="${pa[$i]}"
         [[ "$(awk -v x="$p" 'BEGIN{print (x>0)?1:0}')" == "1" ]] || continue
-        local pool="${COMPONENT_POOL[$c]:-$c}"
-        local keep="${REFS}/${pool}_simulation_${BENCH_SUFFIX}.txt"
-        local n_don; n_don=$(awk 'NF && $1 !~ /^#/' "$keep" 2>/dev/null | wc -l)
-        n_hap=$(( n_don * 2 ))
+        # The haplotypes actually extracted for this component (the width of
+        # its .phgeno, checked against the donor list above), not a list
+        # count: the list used to be looked up under the wrong name here, with
+        # its error sent to /dev/null, so it would have read 0 donors.
+        n_hap=$(head -1 "${c}.phgeno" | tr -d '\n' | wc -c)
+        if [[ "$n_hap" -lt 2 ]]; then
+            echo "ERROR: no haplotypes in ${c}.phgeno -- cannot size a batch for ${c}" >&2
+            return 1
+        fi
         # largest n with 2np + z*sqrt(2np(1-p)) <= n_hap - 1, solved for
         # x = sqrt(n):  2p x^2 + z*sqrt(2p(1-p)) x - (n_hap - 1) <= 0
         local cap; cap=$(awk -v h="$n_hap" -v p="$p" -v z="$FEAS_Z" 'BEGIN{
@@ -363,10 +418,22 @@ while IFS=$'\t' read -r model comps props gen; do
               }
             }' "${comp}.phgeno" > "${prefix}.phgeno"
         # Constant ancestry: every site of every haplotype is this component.
-        awk -v n="$n" -v ns="$N_SITES" 'BEGIN{
-            line=""; for(j=1;j<=2*n;j++) line=line "0"
-            for(s=1;s<=ns;s++) print line }' > "${prefix}.hanc"
-        : > "${prefix}.haps"   # marker: this model produced no admix-simu haps
+        # The SAME two layouts as every admixed model: .hanc one line per
+        # haplotype (as bp2anc.pl writes it), .hanc2 one line per site. Until
+        # 30 Nov the site-per-line one was written under the .hanc name and
+        # there was no .hanc2, so a control's .hanc meant something different
+        # from every other model's.
+        # (the N_SITES-long line stays in a bash builtin: as an awk -v argument
+        # it would pass Linux's 128 KB per-argument limit on a long chromosome)
+        _z=$(head -c "$N_SITES" /dev/zero | tr '\0' '0')
+        for ((_j = 0; _j < 2 * n; _j++)); do printf '%s\n' "$_z"; done > "${prefix}.hanc"
+        unset _z
+        awk -v ns="$N_SITES" -v k=$((2 * n)) 'BEGIN{
+            line=""; for(j=1;j<=k;j++) line=line "0"
+            for(s=1;s<=ns;s++) print line }' > "${prefix}.hanc2"
+        # A NON-empty marker: the already-done check above tests -s, so an
+        # empty one re-simulated every control on every re-run.
+        echo "# ${model} ${CHR}: gen-0 control, n=${n}, donor haplotype pairs sampled (seed ${SEED_BASE}${CHR_N}), no admix-simu run" > "${prefix}.haps"
         echo "${model} gen0 control component=${comp} n=${n}" > "${prefix}.provenance"
         continue
     fi
