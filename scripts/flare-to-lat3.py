@@ -78,7 +78,15 @@ def convert(job):
                 q.kill()
                 raise ValueError(f"{vcf}: site {chrom}:{pos} has {len(calls)} calls or a code outside "
                                  f"NAT/EUR/AFR (expected {nhap})")
-            g.write(f"{pos} {chrom}:{pos} " + " ".join(calls) + "\n")
+            # Column 2 is the bare chromosome number, as in RFMix's .Lat3
+            # (3b: the map's snp id cut at its first ':'). accuracy_v2.R reads
+            # the whole file with scan(what = integer()), so the "1:1062620"
+            # written here before 30 Nov would have stopped FLARE scoring.
+            c = chrom[3:] if chrom.startswith("chr") else chrom
+            if not c.isdigit() or not pos.isdigit():
+                q.kill()
+                raise ValueError(f"{vcf}: site {chrom}:{pos} is not on a numbered autosome")
+            g.write(f"{pos} {c} " + " ".join(calls) + "\n")
             n += 1
     if q.wait() != 0:
         raise ValueError(f"{vcf}: bcftools query failed")

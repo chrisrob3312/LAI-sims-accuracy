@@ -126,6 +126,17 @@ F. LAI SIMULATION + ACCURACY   publication stages 4-6, chained to 4a
       FLARE WGS HOMOG, chip main and chip HOMOG added; FLARE's HGDPMXB_FULL
       NAT list now built like 3b's, no longer from the panel5 keep file,
       which also held the IBS/YRI IDs and failed every such task)
+    - FLARE (30 Nov, before any FLARE task had ever finished): the target
+      VCF is written from 2b's .haps in the reference's REF/ALT (2b's .haps
+      lists ALT first; bcftools --hapsample2vcf could not read it at all),
+      sites 2b's insert-map.pl put at position 0 are left out, and the
+      reference is cut to the target's sites; the map is rewritten per task
+      in FLARE's 4-column PLINK layout (it rejects the 3-column one); the chip
+      crop uses the panel's bare contig names; flare-to-lat3.py writes the
+      bare chromosome in .Lat3 column 2, as RFMix's .Lat3 has it.
+      resubmit_flare.sh queues the four FLARE arrays per cohort again and
+      splits finalize: RFMix-only first, FLARE after, so FLARE cannot hold
+      back the RFMix tables
     - references: 1KG IBS (EUR), 1KG YRI (AFR), NAT lists, amr_homog_rfmix
       (see reference_ids/rerun_jessicaH_3way_lai_sim/README.md)
   finalize_pilot.sbatch
@@ -1425,6 +1436,6 @@ sbatch 6e_cohort_kinship_clm.sh                # 1 job, genome-wide
 | **GSA v2.0** | needs its vendor GRCh38 A1 manifest |
 | **`.dat` generation-line format** | settled from the admix-simu README (17 Nov); still checked from output |
 | **6d / 6e bcftools pipelines** | untested against real data (orientation logic *is* unit-tested) |
-| **FLARE invocation** | untested against the real jar |
+| **FLARE invocation** | run end to end on 30 Nov against FLARE 0.6.0 built from its source (2b → 3b_flare → flare-to-lat3.py on a three-population chr22 test panel: 99.4% concordance at WGS density, 95.1% on a chip crop); the cluster's FLARE version for the methods is the one each task's log prints (`Program : flare version ...`) |
 | **SAS decision** | deferred to real counts: reduce n, accept reuse and report N_eff, or control-only |
 | **`SIMSET_CONTRACT.md`** | the copy in hand is **v1** (4 models, one build, no real genomes); Doc 20's appendix is v2 |

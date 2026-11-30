@@ -57,9 +57,16 @@
 #     map=        PLINK-format genetic map
 #   so this script converts rather than reusing 3b's intermediates.
 #
-# The simulated individuals come out of 2b as SHAPEIT .haps/.sample, which
-# bcftools converts to VCF. The reference comes from the merged phased panel
-# BCF, subset to the panel's keep-file.
+# The simulated individuals come out of 2b as SHAPEIT .haps/.sample; section 2
+# writes them as a VCF in the reference's REF/ALT (2b's .haps lists ALT
+# first). The reference comes from the merged phased panel BCF, subset to the
+# panel's keep-file and then to the target's sites, so FLARE gets one marker
+# list. Fixed 30 Nov, before any FLARE task had completed: the .haps -> VCF
+# step and the map's layout stopped every task, and the chip crop's contig
+# name every chip task. Checked end to end the same day (2b -> this script ->
+# scripts/flare-to-lat3.py, FLARE 0.6.0 built from source, a three-population
+# test panel on chr22): 99.4% of haplotype-sites called right at WGS density,
+# 95.1% on a one-in-three chip crop.
 #
 # OUTPUT: <track>.<panel>.gen${GEN}_chr${CHR}.anc.vcf.gz
 #   FORMAT/AN1 and AN2 per sample per site, plus an ##ANCESTRY= header naming
@@ -120,7 +127,9 @@ FLARE_GEN="${FLARE_GEN:-}"      # defaults to GEN (the simulated generations)
 FLARE_MIN_MAC="${FLARE_MIN_MAC:-50}"
 FLARE_SEED="${FLARE_SEED:-20261105}"
 
-# PLINK-format genetic map. FLARE wants 4 columns: chrom, ID, cM, bp.
+# The genetic map 2b simulates with (3 columns: bp, rate, cM, under a "1 0 0"
+# first line). FLARE wants PLINK's 4 (chrom, id, cM, bp); section 3 rewrites
+# it per task.
 GMAP_DIR="${GMAP_DIR:-${REPO_DIR}/resources/gmap_hg38}"
 GMAP_TPL="${GMAP_TPL:-${GMAP_DIR}/chr%s.hg38.gmap.txt}"
 
@@ -250,7 +259,7 @@ fi
 # "1.8.0_x" -> 8 ; "11.0.2" / "17.0.1" -> 11 / 17
 JAVA_VER=$("$JAVA_BIN" -version 2>&1 | awk -F'"' '/version/ {print $2; exit}' \
            | awk -F. '{ if ($1=="1") print $2; else print $1 }')
-echo "[$(date +%T)] java: ${JAVA_BIN} (major ${JAVA_VER:-?})"
+echo "[$(date +%T)] java: ${JAVA_BIN} (major ${JAVA_VER:-?}); FLARE: ${FLARE_JAR}"
 if [[ -z "$JAVA_VER" || "$JAVA_VER" -lt 11 ]]; then
     cat >&2 <<EOF
 ERROR: FLARE needs Java 11 or newer; ${JAVA_BIN} is major ${JAVA_VER:-unknown}.
@@ -336,22 +345,97 @@ if ! _msg=$(haps_pair_check "$HAPS" "$SAMP"); then
     exit 1
 fi
 
+# The contig name every FLARE input must carry: the reference VCF's. The
+# panel's .rechr.bcf has bare contigs ("1".."22"); the target VCF, the genetic
+# map and the chip regions below are all written with this name.
+CONTIG=$(bcftools index -s "$REF_VCF" | awk 'NR == 1 {print $1}')
+[[ -n "$CONTIG" ]] || { echo "ERROR: [chr${CHR}] no contig with records in ${REF_VCF}"; exit 1; }
+
+# The target VCF is written here, not by bcftools convert --hapsample2vcf,
+# which cannot read 2b's .haps (30 Nov: "Wrong number of fields", exit 255,
+# hidden behind a 2>/dev/null, so no FLARE task ever got past this step).
+# Three properties of 2b's .haps decide how:
+#   - it lists the panel's ALT allele first (plink2 --export haps codes ALT 0,
+#     REF 1), so a VCF taken from its columns has REF and ALT swapped against
+#     the reference VCF. Each site is matched to the reference by position and
+#     written in the REFERENCE's REF/ALT, genotypes recoded to match; a site
+#     whose two alleles are not the reference's pair stops the task.
+#   - a site 2b's insert-map.pl placed outside the genetic map has position 0
+#     (it sets both positions to 0). It has no position to match, the scorer
+#     never scores it (truth and calls are joined on position), and it is left
+#     out here and counted.
+#   - one line per site, 5 + 2 x individuals fields, in .sample order.
 GT_VCF="${TMP}/target.chr${CHR}.vcf.gz"
-echo "[$(date +%T)] [chr${CHR}] converting simulated haplotypes -> VCF"
-bcftools convert --hapsample2vcf "${HAPS},${SAMP}" -Oz -o "$GT_VCF" 2>/dev/null || {
-    # bcftools wants the pair as prefix when the names are conventional; fall
-    # back to the explicit two-file form name difference.
-    bcftools convert --hapsample2vcf "${HAPS}" --samples-file "${SAMP}" \
-        -Oz -o "$GT_VCF"; }
+REF_SITES="${TMP}/ref_sites.chr${CHR}.tsv"
+GT_REPORT="${TMP}/target_build.chr${CHR}.txt"
+bcftools query -f '%POS\t%REF\t%ALT\n' "$REF_VCF" > "$REF_SITES"
+echo "[$(date +%T)] [chr${CHR}] simulated haplotypes -> VCF, in the reference's REF/ALT (contig ${CONTIG})"
+_rc=0
+awk -v contig="$CONTIG" -v sfile="$SAMP" -v rfile="$REF_SITES" -v rep="$GT_REPORT" '
+    BEGIN {
+        while ((getline l < rfile) > 0) { split(l, f, "\t"); if (f[1] in ra) dup++; ra[f[1]] = f[2]; aa[f[1]] = f[3] }
+        while ((getline l < sfile) > 0) { if (++ln > 2 && l ~ /[^ \t]/) { split(l, f, " "); s[++n] = f[2] } }
+        print "##fileformat=VCFv4.2"
+        print "##contig=<ID=" contig ">"
+        print "##FORMAT=<ID=GT,Number=1,Type=String,Description=\"Genotype\">"
+        h = "#CHROM\tPOS\tID\tREF\tALT\tQUAL\tFILTER\tINFO\tFORMAT"
+        for (i = 1; i <= n; i++) h = h "\t" s[i]
+        print h
+    }
+    NF != 5 + 2 * n { width++; next }
+    $3 == 0         { zero++; next }
+    !($3 in ra)     { absent++; next }
+    {
+        if (ra[$3] == $4 && aa[$3] == $5)      flip = 0
+        else if (ra[$3] == $5 && aa[$3] == $4) flip = 1
+        else { mism++; if (mism <= 5) ex = ex " " $3 ":" $4 "/" $5 "(ref " ra[$3] "/" aa[$3] ")"; next }
+        line = contig "\t" $3 "\t.\t" ra[$3] "\t" aa[$3] "\t.\tPASS\t.\tGT"
+        for (i = 6; i <= NF; i += 2) {
+            a = $i; b = $(i + 1)
+            if ((a != "0" && a != "1") || (b != "0" && b != "1")) { badgt++; next }
+            if (flip) { a = 1 - a; b = 1 - b }
+            line = line "\t" a "|" b
+        }
+        print line
+        kept++; flipped += flip
+    }
+    END {
+        printf "individuals %d; sites written %d (%d with REF/ALT swapped back to the reference); position 0, outside the genetic map in 2b: %d; not in the reference: %d; allele mismatch: %d%s; wrong field count: %d; non-0/1 haplotype: %d; duplicate reference positions: %d\n", \
+            n, kept, flipped, zero, absent, mism, ex, width, badgt, dup > rep
+        exit (kept == 0 || absent || mism || width || badgt || dup) ? 1 : 0
+    }' "$HAPS" | bcftools view -Oz -o "$GT_VCF" || _rc=$?
+cat "$GT_REPORT"
+if [[ "${_rc:-0}" -ne 0 ]]; then
+    echo "ERROR: [chr${CHR}] target VCF not built (exit ${_rc}); the counts above say why" >&2
+    exit 1
+fi
 bcftools index -t "$GT_VCF"
+
+# The reference on exactly the target's sites, so FLARE is handed one marker
+# list in one orientation and nothing depends on how it matches the two files.
+TARGET_SITES="${TMP}/target_sites.chr${CHR}.tsv"
+bcftools query -f '%CHROM\t%POS\n' "$GT_VCF" > "$TARGET_SITES"
+bcftools view -T "$TARGET_SITES" --threads "$THREADS" -Oz -o "${TMP}/ref.sites.chr${CHR}.vcf.gz" "$REF_VCF"
+mv "${TMP}/ref.sites.chr${CHR}.vcf.gz" "$REF_VCF"
+bcftools index -f -t "$REF_VCF"
+N_REF_SITES=$(bcftools index -n "$REF_VCF")
+N_GT_SITES=$(bcftools index -n "$GT_VCF")
+if [[ "$N_REF_SITES" -ne "$N_GT_SITES" ]]; then
+    echo "ERROR: [chr${CHR}] reference has ${N_REF_SITES} sites on the target's ${N_GT_SITES}" >&2
+    exit 1
+fi
+echo "[$(date +%T)] [chr${CHR}] reference and target: ${N_GT_SITES} shared sites"
 
 # --- optional chip crop, applied to BOTH sides --------------------------
 if [[ -n "$CHIP_SNPS_TPL" ]]; then
     CHIP_SNPS=$(printf "$CHIP_SNPS_TPL" "$CHR")
     [[ -s "$CHIP_SNPS" ]] || { echo "ERROR: missing chip site list $CHIP_SNPS"; exit 1; }
-    # The lists are chr:pos with a bare chromosome; the VCFs are chr-prefixed.
+    # The lists are chr:pos with a bare chromosome. The regions take the VCFs'
+    # own contig name (CONTIG, from the reference): this line used to write
+    # "chr"$1, but the .rechr.bcf panel is bare, so every chip task would have
+    # cropped to nothing and stopped at the check below.
     CHIP_REG="${TMP}/chip_regions.chr${CHR}.txt"
-    awk -F: 'NF==2 {print "chr"$1"\t"$2}' "$CHIP_SNPS" | sort -k1,1 -k2,2n > "$CHIP_REG"
+    awk -F: -v c="$CONTIG" -v chr="$CHR" 'NF==2 && $1==chr {print c"\t"$2}' "$CHIP_SNPS" | sort -k1,1 -k2,2n > "$CHIP_REG"
     N_SITES=$(wc -l < "$CHIP_REG")
     echo "[$(date +%T)] [chr${CHR}] cropping to ${CHIP_NAME}: ${N_SITES} sites"
     for _v in REF GT; do
@@ -363,11 +447,14 @@ if [[ -n "$CHIP_SNPS_TPL" ]]; then
         bcftools index -t "$_dst"
         mv "$_dst" "$_src"; mv "${_dst}.tbi" "${_src}.tbi"
     done
-    N_REF_SITES=$(bcftools index -n "$REF_VCF" 2>/dev/null || echo 0)
-    echo "[$(date +%T)] [chr${CHR}] after crop: ${N_REF_SITES} sites in the reference"
+    N_REF_SITES=$(bcftools index -n "$REF_VCF")
+    N_GT_SITES=$(bcftools index -n "$GT_VCF")
+    echo "[$(date +%T)] [chr${CHR}] after crop: ${N_REF_SITES} sites in the reference, ${N_GT_SITES} in the target"
     [[ "$N_REF_SITES" -gt 0 ]] || {
         echo "ERROR: chip crop left no sites. The site list and the panel" >&2
         echo "       probably disagree on contig naming or build." >&2; exit 5; }
+    [[ "$N_REF_SITES" -eq "$N_GT_SITES" ]] || {
+        echo "ERROR: [chr${CHR}] the crop left the reference and the target on different sites" >&2; exit 5; }
 fi
 
 N_GT=$(bcftools query -l "$GT_VCF" | wc -l)
@@ -386,13 +473,30 @@ OVERLAP=$(comm -12 <(bcftools query -l "$GT_VCF" | sort -u) \
 # ---------------------------------------------------------------------------
 # 3. FLARE.
 # ---------------------------------------------------------------------------
+# FLARE reads a PLINK map: 4 fields per line (chromosome, id, cM, bp), the
+# chromosome named as in the VCFs, and it stops at the first line with fewer
+# fields ("Map file format error", PlinkGenMap.divideByChrom in FLARE's
+# source). resources/gmap_hg38 is the 3-column map 2b simulates with (bp,
+# rate, cM) under a "1 0 0" first line that insert-map.pl skips as a header.
+# It was handed to FLARE as it is, so no FLARE task could have run. It is
+# rewritten here per task, skipping that first line as insert-map.pl does, so
+# FLARE and the simulation use the same map points.
+PLINK_MAP="${TMP}/map.chr${CHR}.plink.txt"
+awk -v c="$CONTIG" 'NR == 1 { next }
+    NF != 3 { bad++; next }
+    { if (n++ && $1 <= p) order++; p = $1; print c, ".", $3, $1 }
+    END { if (bad || order || !n) {
+              printf "ERROR: %s: %d lines without 3 fields, %d positions out of order, %d map points\n", FILENAME, bad, order, n > "/dev/stderr"
+              exit 1 } }' "$GMAP" > "$PLINK_MAP"
+echo "[$(date +%T)] [chr${CHR}] genetic map: $(wc -l < "$PLINK_MAP") points from $(basename "$GMAP"), PLINK layout on contig ${CONTIG}"
+
 GEN_ARG="${FLARE_GEN:-$GEN}"
-echo "[$(date +%T)] [chr${CHR}] FLARE: gen=${GEN_ARG} min-mac=${FLARE_MIN_MAC}"
+echo "[$(date +%T)] [chr${CHR}] FLARE: gen=${GEN_ARG} (EM start value; FLARE re-estimates it) min-mac=${FLARE_MIN_MAC}"
 "$JAVA_BIN" "-Xmx${FLARE_XMX}" -jar "$FLARE_JAR" \
     ref="$REF_VCF" \
     ref-panel="$REF_PANEL" \
     gt="$GT_VCF" \
-    map="$GMAP" \
+    map="$PLINK_MAP" \
     out="$OUT_PREFIX" \
     nthreads="$THREADS" \
     gen="$GEN_ARG" \
