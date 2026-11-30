@@ -111,6 +111,14 @@ F. LAI SIMULATION + ACCURACY   publication stages 4-6, chained to 4a
     - admix-simu donors from the phased panel (plink2 --export haps): NAT
       (HGDP) and NATMXB (HGDP + MXB) tracks; EUR = IBS, AFR = YRI
     - simulated admixed haplotypes + truth .bp / .hanc per track
+    - stops before any work if a donor is in, or a first-degree relative of
+      a sample in, ANY reference_ids/*_rfmix.txt (wider than what 3b reads,
+      on purpose) or the lai3way homogeneous list. Check on the login node
+      before (re)submitting, per cohort -- seconds, writes nothing:
+        SLURM_ARRAY_TASK_ID=1 CHECK_ONLY=1 ADMIX_POP=Brasa GEN=12 TRACKS_TO_RUN=NAT bash 2b_simulation_clm.sh
+      (18 Nov: unversioned <sp>_homog_rfmix.txt lists from 15 Nov, before
+      the YRI donor swap, failed all 44 tasks of 3762636 / 3762646; stale
+      lists go to a subfolder, which the check does not read)
   3b_{wgs,homog_wgs,chip_wgs,chip_homog_wgs}-rfmix + 3b_flare_wgs (x4)
     - RFMix v1.5.4 AND FLARE on the same grid: reference panels x 2 sim
       tracks (NAT = Brazilian-like, NATMXB = Mexican-like) x 22 chr; WGS and
@@ -852,10 +860,16 @@ vocabularies don't overlap.
   genomes. The reference is filled from 1000 Genomes first (spread over its
   populations, skipping a 1KG sample related to a test-bound genome) and from
   the other sources only for what 1KG cannot cover — by whole relative
-  clusters (20 Nov: the stratified pick had put HGDP00490 in the OCE
-  reference and its first-degree relative HGDP00662, KING 0.251, in the test
-  pool, and the preflight refused it), and never a genome whose relative is
-  outside the pool (an admixed relative is a test genome). OCE has no 1KG population
+  clusters, and never a genome whose relative outside the pool will be a
+  TEST genome. (20 Nov: HGDP00490, homogeneous OCE and an OCE anchor, went to
+  the reference while its first-degree relative HGDP00662, KING 0.251, not
+  homogeneous at K=7, was an admixed test genome; the preflight refused it.
+  The first fix counted every relative outside the pool, including the
+  dropped duplicate copies of HGDP people SGDP sequenced again, which are in
+  no role, and kept 19 of 30 OCE out of the reference; 30 Nov it counts only
+  relatives the assembler will make test genomes — not 1KG, a server-panel
+  id, a dropped duplicate or a named exclusion — via `--dup-drop` and
+  `--panel-exclude`, the assembler's own lists.) OCE has no 1KG population
   and no model: **~15 reference + ~5 real test, 0 donors**. SAS has ~10
   homogeneous genomes outside 1KG, too few to simulate a truth set from, so
   `reference_ids/models.tsv` has no SAS model and SAS is **65 1KG reference,

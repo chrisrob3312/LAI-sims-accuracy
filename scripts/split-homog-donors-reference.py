@@ -253,6 +253,12 @@ def main():
                          "not 1000 Genomes. Written by "
                          "scripts/sgdp-alias-duplicates.py. Missing file = "
                          "empty, with a warning.")
+    ap.add_argument("--dup-drop", default="reference_ids/panel_duplicate_drop_ids.txt",
+                    help="KING duplicate drops from 1e (the assembler's default). "
+                         "A dropped copy is in no role, so as a relative it "
+                         "constrains nothing")
+    ap.add_argument("--panel-exclude", default="reference_ids/panel_exclude_ids.txt",
+                    help="named exclusions (the assembler's default); in no role")
     ap.add_argument("--ref-fraction", type=float, default=REF_FRACTION_DEFAULT)
     ap.add_argument("--ref-floor", type=int, default=REF_FLOOR_DEFAULT)
     ap.add_argument("--ref-target", type=int, default=REF_TARGET_DEFAULT)
@@ -475,8 +481,11 @@ def main():
                          f"pool, which leaves out the LAI simulation donors and "
                          f"their relatives.")
         n_seen = 0
+        info_all = {}            # every row, pool or not: who is test-bound
         for r in rd:
             n_seen += 1
+            info_all[r["sample"].strip()] = (r["cohort"].strip(),
+                                             r["super_pop"].strip().upper())
             if pool_col and str(r.get(pool_col, "")).strip() not in ("1", "true", "True"):
                 continue
             rows.append(r)
@@ -579,12 +588,34 @@ def main():
         _members[find(_s)].add(_s)
     def has_pool_relative(x):
         return x in parent and any(m != x and m in pool_ids for m in _members[find(x)])
-    # A relative OUTSIDE the pool is a genome this split never places: an
-    # admixed relative, which the assembler makes a test genome when it is
-    # outside 1KG. Used by the reference-only branch, where not-reference
-    # means test.
+    # A relative OUTSIDE the pool is a genome this split never places. It
+    # constrains a role only if the assembler will make it a TEST genome: not
+    # 1KG, not inside a server panel, not a dropped duplicate copy, not a named
+    # exclusion, super-pop known (the assembler's own rules). A dropped copy
+    # is the common case, and in no role: HGDP people re-sequenced by SGDP
+    # appear twice, KING >= 0.354, and one copy is dropped -- counting those
+    # kept 19 of the 30 OCE genomes out of the reference (20 Nov numbers run).
+    # Used by the reference-only branch, where not-reference means test.
+    def _ids(path):
+        out = set()
+        try:
+            with open(path) as fh:
+                for line in fh:
+                    s = line.split("#", 1)[0].strip()
+                    if s:
+                        out.add(s.split()[0])
+        except FileNotFoundError:
+            print(f"[split] WARNING: {path} not found -- its samples count as "
+                  f"test-bound relatives", file=sys.stderr)
+        return out
+    roleless = _ids(args.dup_drop) | _ids(args.panel_exclude) | server_ids
+    def test_bound(m):
+        if m in pool_ids or m in roleless or m not in info_all:
+            return False
+        cohort, sp_m = info_all[m]
+        return cohort.upper() != args.kg_cohort.upper() and sp_m not in ("", "NA")
     def has_outside_relative(x):
-        return x in parent and any(m not in pool_ids for m in _members[find(x)])
+        return x in parent and any(m != x and test_bound(m) for m in _members[find(x)])
     held_report = []
 
     # label -> ancestry group. Labels with no row are their own group, so an
@@ -771,8 +802,9 @@ def main():
                 # reference and its first-degree relative HGDP00662 (KING 0.251)
                 # in the test pool, and the preflight stopped the build. Whole
                 # clusters now go one way, as in the split branch; a cluster
-                # with a member outside the pool (an admixed relative, itself a
-                # test genome) is not offered to the reference at all.
+                # with a member outside the pool that will be a TEST genome
+                # (HGDP00662 was: admixed, so not in the pool) is not offered
+                # to the reference at all -- see test_bound().
                 inside, kept_out = defaultdict(list), []
                 for pop, ids in by_pop_nk.items():
                     for x in ids:

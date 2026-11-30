@@ -190,7 +190,12 @@ done
 sort -u -o "$DONOR_UNION" "$DONOR_UNION"
 
 # Reference sets: every reference_ids/*_rfmix.txt (the curated lists, and the
-# amr_homog_rfmix.txt 4a writes there for the HOMOG arms), plus the
+# amr_homog_rfmix.txt 4a writes there for the HOMOG arms) -- deliberately
+# wider than what the 3b arms read, so a list added by hand is checked too;
+# the price is that a stale list must be moved out of reference_ids/, not left
+# beside the live ones (4a has written only versioned <sp>_homog_rfmix.k<K>.txt
+# for the global set since 17 Nov; the unversioned ones of 15 Nov are stale) --
+# plus the
 # homogeneous panel 4a built for THIS pipeline -- the 3-way simulation's own,
 # HOMOG_SET=lai3way (K=5, 04_homogeneity_panel/lai3way_k5/homog_5pop_samples.txt).
 # The K=7 global panel serves the benchmark, not these arms. Older lists stay
@@ -272,6 +277,17 @@ if [[ -s "$KING_KIN0" ]]; then
     fi
 else
     echo "[$(date +%T)] NOTE: no ${KING_KIN0} (1e has not run) -- donor/reference RELATIVES not checked"
+fi
+
+# CHECK_ONLY=1 stops here: every check above has passed and nothing has been
+# written. For the login node before a (re)submission, since a failure here
+# fails all 22 tasks in seconds and takes the whole chain behind it (18 Nov:
+# a stale afr_homog_rfmix.txt holding three new YRI donors stopped jobs
+# 3762636 and 3762646, and their RFMix/FLARE/finalize jobs never ran):
+#   SLURM_ARRAY_TASK_ID=1 CHECK_ONLY=1 ADMIX_POP=Brasa GEN=12 TRACKS_TO_RUN=NAT bash 2b_simulation_clm.sh
+if [[ "${CHECK_ONLY:-0}" == "1" ]]; then
+    echo "[$(date +%T)] CHECK_ONLY: model, donor/reference and relatives checks passed for ${ADMIX_POP} gen ${GEN}; nothing written"
+    exit 0
 fi
 
 WORKDIR="${OUTDIR}/${ADMIX_POP}/gen${GEN}"
