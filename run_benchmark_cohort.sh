@@ -393,17 +393,25 @@ refuse_dead () {   # <job name>...
     say "    Cancel them (scancel <id> ...) and re-run; those stages are then queued afresh."
     exit 1
 }
-n_done () { ls "$1" 2>/dev/null | grep -c . || true; }
+# Counts the paths a glob matches. It was `ls "$1"` with the glob in quotes,
+# which never expands: every count read 0, so 6c and 6d were re-queued
+# after finishing and 6c's staleness check never ran (30 Nov).
+n_done () { compgen -G "$1" | wc -l || true; }
 
 if want simulate || want cells || want kinship; then
     refuse_dead 6b_simset 6c_real 6d_cells 6e_kinship
 fi
 if want simulate; then
     head_ simulate "6b simulate + 6c real genomes"
-    N_SIM_CHR=$(ls -d "${SIMSET_DIR}"/chr* 2>/dev/null | wc -l)
+    # A chromosome is done when 6b wrote its .done marker (30 Nov), not when
+    # its directory exists: 6b creates the directory before most of its
+    # checks, so a failed task leaves one behind. Any directory still counts
+    # for the staleness check, since a model it holds would be reused.
+    N_SIM_DIRS=$(ls -d "${SIMSET_DIR}"/chr* 2>/dev/null | wc -l)
+    N_SIM_CHR=$(n_done "${SIMSET_DIR}/chr*/.done")
     # A simset or real set older than the roster/manifest was built for an
     # earlier cohort: refuse rather than skip, and never write into it.
-    if [[ "$N_SIM_CHR" -gt 0 ]] && ! forced simulate && stale "${SIMSET_DIR}/chr1" "$IND"; then
+    if [[ "$N_SIM_DIRS" -gt 0 ]] && ! forced simulate && stale "${SIMSET_DIR}/chr1" "$IND"; then
         say "6b: STALE -- ${SIMSET_DIR} predates the current roster (${IND})."
         say "    Move it aside first (mv ${SIMSET_DIR} ${SIMSET_DIR}.old_\$(date +%Y%m%d)), then re-run."
         exit 1
@@ -421,21 +429,22 @@ if want simulate; then
         say "6b: already queued or running as job ${Q6B} -- not queueing a second copy"
         JOB_6B="$Q6B"
     elif [[ "$N_SIM_CHR" -ge 22 ]] && ! forced simulate; then
-        say "6b: ${N_SIM_CHR} chromosome dirs present and current, skipping"
+        say "6b: ${N_SIM_CHR} chromosomes done and current, skipping"
     else
-        say "6b: ${N_SIM_CHR}/22 chromosomes present -- submitting"
+        say "6b: ${N_SIM_CHR}/22 chromosomes done -- submitting"
         JOB_6B=$(sub "${REPO_DIR}/6b_simulate_benchmark_cohort_clm.sh") || stop_sub 6b
         say "6b: job ${JOB_6B}"
     fi
-    N_REAL=$(n_done "${REAL_DIR}/benchmark_real.chr*.bcf")
+    # the index is written after the BCF, so it marks a finished chromosome
+    N_REAL=$(n_done "${REAL_DIR}/benchmark_real.chr*.bcf.csi")
     Q6C=$(queued_id 6c_real)
     if [[ -n "$Q6C" ]]; then
         say "6c: already queued or running as job ${Q6C} -- not queueing a second copy"
         JOB_6C="$Q6C"
     elif [[ "$N_REAL" -ge 22 ]] && ! forced simulate; then
-        say "6c: ${N_REAL} BCFs present, skipping"
+        say "6c: ${N_REAL} BCFs present and indexed, skipping"
     else
-        say "6c: ${N_REAL}/22 BCFs present -- submitting"
+        say "6c: ${N_REAL}/22 BCFs present and indexed -- submitting"
         JOB_6C=$(sub "${REPO_DIR}/6c_extract_real_test_genomes_clm.sh") || stop_sub 6c
         say "6c: job ${JOB_6C}"
     fi
@@ -455,12 +464,14 @@ DEPARG=(); [[ -n "$DEP" ]] && DEPARG=(--dependency="afterok:${DEP}")
 if want cells; then
     head_ cells "6d chip x build x chr"
     CELLS_DIR="${CELLS_DIR:-${PROJECT_ROOT}/08_chip_cells}"
-    N_CELLS=$(n_done "${CELLS_DIR}/benchmark.*.bcf")
+    # 6d writes .done.<chr> when a chromosome's cells are all written; one
+    # cell file is not "6d finished"
+    N_CELLS=$(n_done "${CELLS_DIR}/.done.chr*")
     Q6D=$(queued_id 6d_cells)
     if [[ -n "$Q6D" ]]; then
         say "6d: already queued or running as job ${Q6D} -- not queueing a second copy"
-    elif [[ "$N_CELLS" -gt 0 ]] && ! forced cells; then
-        say "${N_CELLS} cell file(s) present, skipping"
+    elif [[ "$N_CELLS" -ge 22 ]] && ! forced cells; then
+        say "6d: ${N_CELLS} chromosomes done, skipping"
     else
         # ${a[@]+"${a[@]}"}, not "${a[@]}": the cluster's bash (4.2) calls an
         # EMPTY array unbound under set -u, and the error inside $(...) left

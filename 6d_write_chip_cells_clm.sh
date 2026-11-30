@@ -134,6 +134,7 @@ for v in C_REAL_ID C_REAL_CHIP C_REAL_BUILD C_SIM_ID C_SIM_MODEL C_SIM_CHIP C_SI
 done
 
 mkdir -p "$OUTDIR"
+rm -f "${OUTDIR}/.done.${CHR}"   # written last; the driver counts these
 for CHIP in $CHIPS; do
   for BUILD in $BUILDS; do
     CELL="${CHIP}.${BUILD}"
@@ -258,6 +259,7 @@ for CHIP in $CHIPS; do
   done
 done
 
+date +%FT%T > "${OUTDIR}/.done.${CHR}"
 echo "[$(date +%T)] [${CHR}] DONE -> ${OUTDIR}"
 echo "[$(date +%T)] [${CHR}] reports in ${REP}"
 rm -rf "$WORK"

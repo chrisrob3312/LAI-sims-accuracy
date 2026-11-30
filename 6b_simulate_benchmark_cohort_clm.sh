@@ -202,6 +202,9 @@ WORKDIR="${OUTDIR}/${CHR}"
 PROV_DIR="${OUTDIR}/provenance/${CHR}"
 mkdir -p "$WORKDIR" "$PROV_DIR"
 cd "$WORKDIR"
+# .done is written last, so the driver can tell a finished chromosome from
+# a directory a failed task left behind; a re-run clears it first.
+rm -f "${WORKDIR}/.done"
 
 # --- which components any model needs --------------------------------------
 mapfile -t COMPONENTS < <(awk -F'\t' 'NR>1{n=split($3, a, ","); for(i=1;i<=n;i++) print a[i]}' \
@@ -543,3 +546,6 @@ if [[ -s "$ANCSUM" ]] && command -v python3 >/dev/null; then
         echo "[$(date +%T)] [${CHR}] *** note the MEANS can look right while this fails"
     }
 fi
+
+date +%FT%T > "${WORKDIR}/.done"
+echo "[$(date +%T)] [${CHR}] marked done: ${WORKDIR}/.done"
