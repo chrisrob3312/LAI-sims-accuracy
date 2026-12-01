@@ -136,7 +136,12 @@ F. LAI SIMULATION + ACCURACY   publication stages 4-6, chained to 4a
       bare chromosome in .Lat3 column 2, as RFMix's .Lat3 has it.
       resubmit_flare.sh queues the four FLARE arrays per cohort again and
       splits finalize: RFMix-only first, FLARE after, so FLARE cannot hold
-      back the RFMix tables
+      back the RFMix tables. 1 Dec: each task empties its scratch folder
+      first (the failed 30 Nov tasks left ref.chrN.vcf.gz + .tbi there, and
+      bcftools index will not overwrite an index that is not older than its
+      file), and FLARE writes into it, its .anc.vcf.gz moved to the final
+      name only after a clean exit -- a killed task no longer leaves a
+      partial file that the next submission skips as finished
     - references: 1KG IBS (EUR), 1KG YRI (AFR), NAT lists, amr_homog_rfmix
       (see reference_ids/rerun_jessicaH_3way_lai_sim/README.md)
   finalize_pilot.sbatch

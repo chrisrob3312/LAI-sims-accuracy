@@ -208,13 +208,23 @@ PANEL=$(printf "$PANEL_TPL" "$CHR")
 GMAP=$(printf "$GMAP_TPL" "$CHR")
 WORKDIR="${FLARE_OUTDIR}/${ADMIX_POP}/gen${GEN}"
 TMP="${WORKDIR}/tmp/chr${CHR}.${TASK_TRACK}.${TASK_PANEL}"
-mkdir -p "$WORKDIR" "$TMP"
+mkdir -p "$WORKDIR"
 
+# The .anc.vcf.gz is moved into place only after FLARE exits cleanly (section
+# 3), so its presence means a finished task and the task is skipped.
 OUT_PREFIX="${WORKDIR}/${TASK_TRACK}.${TASK_PANEL}.gen${GEN}_chr${CHR}"
 if [[ -s "${OUT_PREFIX}.anc.vcf.gz" ]]; then
     echo "[$(date +%T)] ${OUT_PREFIX}.anc.vcf.gz exists -- skipping"
     exit 0
 fi
+
+# This task's scratch folder starts empty. A failed earlier attempt leaves its
+# files here (every task of the 30 Nov arrays did: ref.chrN.vcf.gz + .tbi),
+# and bcftools index refuses to overwrite an index unless the data file is
+# newer -- which a same-second rerun, or a clock difference on shared storage,
+# breaks. One task per (density, cohort, chromosome, track, panel) folder.
+rm -rf "$TMP"
+mkdir -p "$TMP"
 
 if [[ -z "$FLARE_JAR" || ! -s "$FLARE_JAR" ]]; then
     cat >&2 <<EOF
@@ -316,7 +326,7 @@ cut -f1 "$REF_PANEL" > "$REF_IDS"
 REF_VCF="${TMP}/ref.chr${CHR}.vcf.gz"
 echo "[$(date +%T)] [chr${CHR}] reference: $(wc -l < "$REF_IDS") samples from $(basename "$PANEL")"
 bcftools view -S "$REF_IDS" --force-samples --threads "$THREADS" -Oz -o "$REF_VCF" "$PANEL"
-bcftools index -t "$REF_VCF"
+bcftools index -f -t "$REF_VCF"
 
 N_REF_IN_VCF=$(bcftools query -l "$REF_VCF" | wc -l)
 if [[ "$N_REF_IN_VCF" -lt "$(wc -l < "$REF_IDS")" ]]; then
@@ -409,7 +419,7 @@ if [[ "${_rc:-0}" -ne 0 ]]; then
     echo "ERROR: [chr${CHR}] target VCF not built (exit ${_rc}); the counts above say why" >&2
     exit 1
 fi
-bcftools index -t "$GT_VCF"
+bcftools index -f -t "$GT_VCF"
 
 # The reference on exactly the target's sites, so FLARE is handed one marker
 # list in one orientation and nothing depends on how it matches the two files.
@@ -444,7 +454,7 @@ if [[ -n "$CHIP_SNPS_TPL" ]]; then
         # -T, not -R: a streaming targets filter, so this does not depend on
         # the index being usable for random access over ~600k scattered sites.
         bcftools view -T "$CHIP_REG" --threads "$THREADS" -Oz -o "$_dst" "$_src"
-        bcftools index -t "$_dst"
+        bcftools index -f -t "$_dst"
         mv "$_dst" "$_src"; mv "${_dst}.tbi" "${_src}.tbi"
     done
     N_REF_SITES=$(bcftools index -n "$REF_VCF")
@@ -492,20 +502,31 @@ echo "[$(date +%T)] [chr${CHR}] genetic map: $(wc -l < "$PLINK_MAP") points from
 
 GEN_ARG="${FLARE_GEN:-$GEN}"
 echo "[$(date +%T)] [chr${CHR}] FLARE: gen=${GEN_ARG} (EM start value; FLARE re-estimates it) min-mac=${FLARE_MIN_MAC}"
+# FLARE writes into the scratch folder; its files move next to the other
+# combos only after it exits 0, the .anc.vcf.gz last. A task killed mid-run
+# (time limit, memory) used to leave a partial .anc.vcf.gz under the final
+# name, which the next submission skipped as finished.
+FLARE_OUT="${TMP}/flare_out"
 "$JAVA_BIN" "-Xmx${FLARE_XMX}" -jar "$FLARE_JAR" \
     ref="$REF_VCF" \
     ref-panel="$REF_PANEL" \
     gt="$GT_VCF" \
     map="$PLINK_MAP" \
-    out="$OUT_PREFIX" \
+    out="$FLARE_OUT" \
     nthreads="$THREADS" \
     gen="$GEN_ARG" \
     min-mac="$FLARE_MIN_MAC" \
     seed="$FLARE_SEED"
 
-[[ -s "${OUT_PREFIX}.anc.vcf.gz" ]] || {
-    echo "ERROR: FLARE produced no ${OUT_PREFIX}.anc.vcf.gz" >&2; exit 4; }
-bcftools index -t "${OUT_PREFIX}.anc.vcf.gz" 2>/dev/null || true
+[[ -s "${FLARE_OUT}.anc.vcf.gz" ]] || {
+    echo "ERROR: FLARE exited 0 but wrote no ${FLARE_OUT}.anc.vcf.gz" >&2; exit 4; }
+for _f in "${FLARE_OUT}".*; do
+    [[ "$_f" == "${FLARE_OUT}.anc.vcf.gz" ]] && continue
+    mv "$_f" "${OUT_PREFIX}${_f#"${FLARE_OUT}"}"
+done
+mv "${FLARE_OUT}.anc.vcf.gz" "${OUT_PREFIX}.anc.vcf.gz"
+bcftools index -f -t "${OUT_PREFIX}.anc.vcf.gz" \
+    || echo "[$(date +%T)] [chr${CHR}] WARNING: could not index ${OUT_PREFIX}.anc.vcf.gz (flare-to-lat3.py reads it without an index)" >&2
 
 # The ancestry codes in the header are what the accuracy reader maps calls
 # through. If they are missing or in an unexpected order, every call is
