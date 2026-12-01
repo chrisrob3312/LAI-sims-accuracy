@@ -126,6 +126,16 @@ F. LAI SIMULATION + ACCURACY   publication stages 4-6, chained to 4a
       FLARE WGS HOMOG, chip main and chip HOMOG added; FLARE's HGDPMXB_FULL
       NAT list now built like 3b's, no longer from the panel5 keep file,
       which also held the IBS/YRI IDs and failed every such task)
+    - chip arms (1 Dec): the simulated cohort cut to the chip's sites is one
+      file per track and chromosome, shared by every task of that chromosome
+      in both chip arms. It was written in place, and a task starting while
+      another was writing it read a partial file (12 chip tasks failed within
+      3 minutes on 30 Nov). scripts/chip-filter-haps.sh writes it under a
+      temporary name, renames it, and marks it with <file>.ok; a file without
+      the marker is rebuilt. The 7-column .sample copy every arm shares is
+      renamed into place too.
+    - scripts/rfmix-quick-check.py: one finished chromosome per arm scored
+      against the truth while the arrays run (read-only)
     - FLARE (30 Nov, before any FLARE task had ever finished): the target
       VCF is written from 2b's .haps in the reference's REF/ALT (2b's .haps
       lists ALT first; bcftools --hapsample2vcf could not read it at all),

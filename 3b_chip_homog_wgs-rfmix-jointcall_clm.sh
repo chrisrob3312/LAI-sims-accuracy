@@ -421,15 +421,10 @@ run_panel_track () {
         chip_snps=$(printf "$CHIP_SNPS_TPL" "$CHR")
         [[ -s "$chip_snps" ]] || { echo "ERROR: missing chip SNP list $chip_snps"; return 1; }
         local admixed_haps_chip="${WORKDIR}/${track}.${ADMIX_POP}.chr${CHR}.chip_${CHIP_NAME}.haps"
-        if [[ ! -s "$admixed_haps_chip" ]]; then
-            echo "[$(date +%T)] [chr${CHR}] [$track/$panel] filtering admixed haps to $(basename "$chip_snps")"
-            awk -v chr="$CHR" 'NR==FNR{k[$0]=1; next} (chr":"$3) in k' \
-                "$chip_snps" "$admixed_haps" > "$admixed_haps_chip"
-            local n_full=$(wc -l < "$admixed_haps")
-            local n_chip=$(wc -l < "$admixed_haps_chip")
-            echo "[$(date +%T)] [chr${CHR}] [$track/$panel] admixed haps: $n_full sites -> $n_chip chip sites"
-            [[ "$n_chip" -ge 100 ]] || { echo "ERROR: only $n_chip chip sites"; return 1; }
-        fi
+        # Shared by every task of this chromosome in both chip arms; written to a
+        # temporary name and renamed, never read half-written (1 Dec: 12 chip tasks
+        # failed on a file another task was still writing).
+        bash "${REPO_DIR}/scripts/chip-filter-haps.sh" "$admixed_haps" "$chip_snps" "$CHR" "$admixed_haps_chip" || return 1
         admixed_haps="$admixed_haps_chip"
     fi
 
@@ -441,7 +436,8 @@ run_panel_track () {
             echo "ID_1 ID_2 missing father mother sex plink_pheno"
             echo "0 0 0 D D D B"
             sed '1,2d' "$admixed_sample_raw" | awk '{print $1, $2, $3, 0, 0, 0, -9}'
-        } > "$admixed_sample"
+        } > "${admixed_sample}.tmp.$$"
+        mv -f "${admixed_sample}.tmp.$$" "$admixed_sample"   # renamed whole: tasks of this chromosome share it
     fi
 
     # The simulated individuals: the .haps must hold exactly the .sample's

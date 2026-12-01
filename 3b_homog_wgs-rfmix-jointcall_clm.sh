@@ -412,7 +412,8 @@ run_panel_track () {
             echo "ID_1 ID_2 missing father mother sex plink_pheno"
             echo "0 0 0 D D D B"
             sed '1,2d' "$admixed_sample_raw" | awk '{print $1, $2, $3, 0, 0, 0, -9}'
-        } > "$admixed_sample"
+        } > "${admixed_sample}.tmp.$$"
+        mv -f "${admixed_sample}.tmp.$$" "$admixed_sample"   # renamed whole: tasks of this chromosome share it
     fi
 
     # The simulated individuals: the .haps must hold exactly the .sample's
