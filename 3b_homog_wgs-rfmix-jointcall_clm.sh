@@ -304,7 +304,21 @@ mkdir -p "$WORKDIR"
 : > "$_prep_lock" 2>/dev/null || true
 
 (
-    flock -x 9
+    # flock can fail outright on this shared filesystem: chip task 3790266_11
+    # of 30 Nov died at 3 seconds with "flock: 9: Resource deadlock avoided"
+    # (EDEADLK) before the prep ran at all. Its status was never checked, and
+    # under set -e the task simply ended. Retry, then give up loudly -- never
+    # run the prep unlocked beside another task's plink2.
+    _fl=0
+    for _t in 1 2 3 4 5 6; do
+        if flock -x -w 1800 9; then _fl=1; break; fi
+        echo "[$(date +%T)] [chr${CHR}] prep lock refused (attempt ${_t}/6); retrying" >&2
+        sleep $((_t * 15))
+    done
+    if [[ "$_fl" -ne 1 ]]; then
+        echo "ERROR: [chr${CHR}] could not take the prep lock ${_prep_lock} after 6 attempts" >&2
+        exit 1
+    fi
     echo "[$(date +%T)] [chr${CHR}] extracting per-pop reference haps (prep-lock held)"
     extract_haps NAT_HGDP        "$NAT_HGDP_RFMIX"
     extract_haps NAT_HGDPMXB     "$NAT_HGDPMXB_RFMIX"

@@ -134,6 +134,18 @@ F. LAI SIMULATION + ACCURACY   publication stages 4-6, chained to 4a
       temporary name, renames it, and marks it with <file>.ok; a file without
       the marker is rebuilt. The 7-column .sample copy every arm shares is
       renamed into place too.
+      Confirmed from the logs 1 Dec: all 11 of the non-flock chip failures
+      fall in the same MINUTE as their chromosome's chip-cut file being
+      written, and each died in the same SECOND it started, at
+      haps_pair_check -- which reads the first and last line only, so a
+      partial read ending mid-line fails loudly, and one ending on a line
+      boundary would have passed and scored RFMix on part of the chip. Check
+      finished chip combos agree on their site count per chromosome.
+    - the prep lock (1 Dec): flock's status was never checked, and chip task
+      3790266_11 died at 3 seconds with "flock: 9: Resource deadlock
+      avoided" (EDEADLK) before the prep ran. All four arms now retry the
+      lock six times with backoff and fail loudly rather than running the
+      prep unlocked beside another task's plink2.
     - scripts/rfmix-quick-check.py: one finished chromosome per arm scored
       against the truth while the arrays run (read-only)
     - FLARE (30 Nov, before any FLARE task had ever finished): the target
