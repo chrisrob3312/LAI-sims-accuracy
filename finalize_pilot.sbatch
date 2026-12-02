@@ -124,6 +124,39 @@ Rscript -e 'suppressMessages(library(dplyr))' 2>/dev/null \
     || die "R env broken: can't load dplyr (magrittr version issue?)"
 echo "  tools: ok (Rscript, git, dplyr all loadable)"
 
+# A GIT IDENTITY, CHECKED NOW RATHER THAN AFTER THE SCORING.
+#
+# Job 3801033 (2 Dec) scored all 132 Brazilian-like combos at both densities
+# -- two hours of work, every table written -- and then died at step 4/4:
+#
+#   fatal: empty ident name (for <magyar@mhgcp-a02.mhg.bcm.edu>) not allowed
+#
+# git takes the e-mail from user@host when user.email is unset, but it will
+# not invent a NAME, so the commit was refused and the results were left
+# uncommitted in the working tree. The next three finalize jobs would each
+# have reached the same wall after their own hours of scoring.
+#
+# So the identity is verified in the precheck, where it costs nothing and
+# fails in seconds. It is never set here: whose name and address go on these
+# commits is the author's to decide, not this script's.
+_gid_err=""
+git config user.name  > /dev/null 2>&1 || _gid_err="user.name"
+git config user.email > /dev/null 2>&1 || _gid_err="${_gid_err:+${_gid_err} and }user.email"
+if [ -n "$_gid_err" ]; then
+    die "git has no ${_gid_err} on this node, so the commit at step 4/4 would be
+       refused AFTER all the scoring is done (this is what happened to job
+       3801033). Set it once -- it lives in the repo, which is on shared
+       storage, so every compute node sees it:
+
+         cd ${REPO_DIR}
+         git config user.name  'Your Name'
+         git config user.email 'you@example.com'
+
+       Then resubmit. Any tables already written are still on disk and can be
+       committed by hand; nothing has to be re-scored."
+fi
+echo "  git identity: ok ($(git config user.name) <$(git config user.email)>)"
+
 # 0d. Every (track, panel, chr) combo we expect to score must have all 3 files
 #     (.done marker + .Lat3 + .classes). Fail if any are missing.
 PANELS_MAIN="NAT_HGDP NAT_PEL NAT_PEL_EAS NAT_HGDPMXB NAT_HGDPMXB_FULL NAT_HOMOG"

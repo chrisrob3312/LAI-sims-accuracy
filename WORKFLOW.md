@@ -172,6 +172,13 @@ F. LAI SIMULATION + ACCURACY   publication stages 4-6, chained to 4a
       failing a command, so `|| true` does not catch it, and 2>/dev/null
       throws the message away. The Brazilian-like tables were not written
       although all 264 of its combos were done.
+    - finalize_pilot (2 Dec, second fix): the precheck verifies git's
+      user.name and user.email. Job 3801033 scored all 132 Brazilian-like
+      combos at both densities and then died at step 4/4 on "empty ident
+      name": git derives the e-mail from user@host but will not invent a
+      name, so the commit was refused and the tables were left uncommitted
+      in the working tree. Set the identity in the repo (shared storage, so
+      every node sees it); the script never sets it.
     - 6b (2 Dec): the big chromosomes need far more than 24 h. Tasks 1-7 and
       9 hit TIMEOUT at 1-00:00:06 part way through their 11 models (chr1 was
       in MENA3 batch 4/6 after 22 h), so submit the remaining chromosomes
