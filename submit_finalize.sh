@@ -52,6 +52,13 @@ REPO_DIR="${REPO_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
 DRY_RUN="${DRY_RUN:-}"
 COHORTS="${COHORTS:-Brasa:12:NAT MexLike:16:NATMXB}"
 CHIP_NAME="${CHIP_NAME:-gsa_jessica}"
+# Where the finalize jobs themselves run. They are single, short, and commit
+# and push, so they follow whatever restriction the arrays were given.
+PARTITION="${PARTITION:-}"
+NODELIST="${NODELIST:-}"
+SBATCH_PLACE=""
+[[ -n "$PARTITION" ]] && SBATCH_PLACE="--partition=${PARTITION}"
+[[ -n "$NODELIST" ]] && SBATCH_PLACE="${SBATCH_PLACE} --nodelist=${NODELIST}"
 cd "$REPO_DIR" || exit 2
 
 die () { echo "[submit-finalize] FATAL: $*" >&2; exit 2; }
@@ -96,11 +103,23 @@ submit () {
 check_dep () {
     local what="$1" ids="$2" id bad="" states n_bad
     for id in ${ids//:/ }; do
+        # A dry run upstream (submit_remaining.sh) hands over placeholders for
+        # the arrays it did not really submit; show the plan rather than stop.
+        if [[ -n "$DRY_RUN" && "$id" == DRY_* ]]; then
+            echo "[check] ${what}: ${id} -- dry run, would be a real array id"
+            continue
+        fi
         [[ "$id" =~ ^[0-9]+$ ]] || die "${what}: '${id}' is not a job id"
         states=$(sacct -X -n -P -j "$id" --format=JobID,State 2>/dev/null)
         if [[ -z "$states" ]]; then
+            # slurmdbd can lag a few seconds behind a just-submitted array, so
+            # ask the controller before calling the dependency impossible.
+            if [[ -n "$(squeue -h -j "$id" -o '%A' 2>/dev/null)" ]]; then
+                echo "[check] ${what}: ${id} -- queued (not in sacct yet); afterok can still be satisfied"
+                continue
+            fi
             bad="${bad}
-    ${id}: sacct knows no such job -- afterok on it would be refused"
+    ${id}: neither sacct nor squeue knows this job -- afterok on it would be refused"
             continue
         fi
         n_bad=$(awk -F'|' '$2 != "COMPLETED" && $2 != "RUNNING" && $2 != "PENDING" && $2 != "REQUEUED" && $2 != "RESIZING" && $2 != "SUSPENDED"' <<<"$states" | wc -l)
@@ -154,15 +173,19 @@ for _c in $COHORTS; do
     [[ -n "$pop" && "$gen" =~ ^[0-9]+$ && ( "$tr" == NAT || "$tr" == NATMXB ) ]] \
         || die "COHORTS entry '${_c}' is not <ADMIX_POP>:<GEN>:<NAT|NATMXB>"
     var="RFMIX_${pop}"; rf="${!var:-}"
-    [[ -n "$rf" && "$rf" != none ]] || die "${var} must hold the array ids this cohort's RFMix finalize waits on, colon-separated"
+    [[ -n "$rf" ]] || die "${var} must hold the array ids this cohort's RFMix finalize waits on (colon-separated), or 'none' when every combo is already on disk"
     var="FLARE_${pop}"; fl="${!var:-}"
     [[ "$fl" == none ]] && fl=""
+    # "done": the FLARE output is already on disk (every .anc.vcf.gz written),
+    # so the FLARE finalize waits only for its turn in the chain.
+    [[ "$fl" == done ]] && fl="done"
     POPS+=("$pop"); GEN[$pop]="$gen"; TRACK[$pop]="$tr"; RF[$pop]="$rf"; FL[$pop]="$fl"
 done
 
 for pop in "${POPS[@]}"; do
-    check_dep "${pop} RFMix" "${RF[$pop]}"
-    [[ -n "${FL[$pop]}" ]] && check_dep "${pop} FLARE" "${FL[$pop]}"
+    [[ "${RF[$pop]}" != none ]] && check_dep "${pop} RFMix" "${RF[$pop]}"
+    [[ -n "${FL[$pop]}" && "${FL[$pop]}" != done ]] && check_dep "${pop} FLARE" "${FL[$pop]}"
+    [[ "${FL[$pop]}" == done ]] && echo "[check] ${pop} FLARE: output already complete -- its finalize waits only for its turn"
 done
 
 ex_of () { echo "ADMIX_POP=${1},GEN=${GEN[$1]},TRACKS_TO_RUN=${TRACK[$1]}"; }
@@ -170,10 +193,14 @@ ex_of () { echo "ADMIX_POP=${1},GEN=${GEN[$1]},TRACKS_TO_RUN=${TRACK[$1]}"; }
 _prev=""
 declare -A FIN_RF FIN_FL
 for pop in "${POPS[@]}"; do
-    dep="--dependency=afterok:${RF[$pop]}"
-    [[ -n "$_prev" ]] && dep="${dep},afterany:${_prev}"
+    if [[ "${RF[$pop]}" == none ]]; then
+        dep=""; [[ -n "$_prev" ]] && dep="--dependency=afterany:${_prev}"
+    else
+        dep="--dependency=afterok:${RF[$pop]}"
+        [[ -n "$_prev" ]] && dep="${dep},afterany:${_prev}"
+    fi
     FIN_RF[$pop]=$(submit "finalize_rfmix_${pop}" \
-        "${dep} --export=ALL,SCORE_FLARE=0,CHIP_NAME=${CHIP_NAME},$(ex_of "$pop")" ./finalize_pilot.sbatch) || exit 2
+        "${SBATCH_PLACE} ${dep} --export=ALL,SCORE_FLARE=0,CHIP_NAME=${CHIP_NAME},$(ex_of "$pop")" ./finalize_pilot.sbatch) || exit 2
     _prev="${FIN_RF[$pop]}"
 done
 for pop in "${POPS[@]}"; do
@@ -181,9 +208,14 @@ for pop in "${POPS[@]}"; do
         echo "  (${pop}: no FLARE arrays given -- no FLARE finalize)"
         continue
     fi
-    dep="--dependency=afterok:${FL[$pop]},afterany:${_prev}"
+    if [[ "${FL[$pop]}" == done ]]; then
+        dep=""; [[ -n "$_prev" ]] && dep="--dependency=afterany:${_prev}"
+    else
+        dep="--dependency=afterok:${FL[$pop]}"
+        [[ -n "$_prev" ]] && dep="${dep},afterany:${_prev}"
+    fi
     FIN_FL[$pop]=$(submit "finalize_flare_${pop}" \
-        "${dep} --export=ALL,SCORE_FLARE=1,CHIP_NAME=${CHIP_NAME},$(ex_of "$pop")" ./finalize_pilot.sbatch) || exit 2
+        "${SBATCH_PLACE} ${dep} --export=ALL,SCORE_FLARE=1,CHIP_NAME=${CHIP_NAME},$(ex_of "$pop")" ./finalize_pilot.sbatch) || exit 2
     _prev="${FIN_FL[$pop]}"
 done
 

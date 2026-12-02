@@ -152,6 +152,18 @@ F. LAI SIMULATION + ACCURACY   publication stages 4-6, chained to 4a
       are safe and only waste a plink2 pass; the lock is waited for
       PREP_LOCK_WAIT (900 s) and then skipped with a note. The 7-column
       .sample rewrite uses a per-task temp name too.
+    - `./submit_remaining.sh` (2 Dec) finishes the rerun in ONE submission:
+      it reads the missing combos off disk (a combo is done when its .done
+      marker exists), derives each arm's task indices from that arm's own
+      panel order, submits only those, and queues the finalize chain behind
+      them with afterok. Safe to re-run -- it submits only what is still
+      missing and refuses while any 3b/finalize job is queued. NODELIST
+      confines every task to one node (the lab's other node stays free),
+      THROTTLE caps concurrency: the atkinson ACCOUNT shares one GrpTRES
+      cpu=336 across its users, so the throttle is what leaves room for
+      other people, not the partition. Never pass --exclude on a command
+      line: it replaces the scripts' own --exclude=mhgcp-t01..t12, and
+      those nodes kill these binaries with SIGILL.
     - scripts/rfmix-quick-check.py: one finished chromosome per arm scored
       against the truth while the arrays run (read-only)
     - FLARE (30 Nov, before any FLARE task had ever finished): the target
