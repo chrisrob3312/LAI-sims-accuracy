@@ -1,0 +1,135 @@
+==============================================================================
+COHORT COMPOSITION
+==============================================================================
+panel table : /storage/atkinson/home/magyar/Projects/01_REDIAL_Projects/01_LAI_Accuracy_MXBiobank/04_homogeneity_panel/lai_ref_panel_samples.k7.tsv
+lists       : /storage/atkinson/home/magyar/LAI-sims-accuracy/reference_ids/*_{reference,simulation}_bench.txt
+
+------------------------------------------------------------------------------
+1. THE MERGED PANEL
+------------------------------------------------------------------------------
+  samples in panel      : 4557
+  homogeneous (homogeneous=1): 2521
+  NOT homogeneous       : 2036
+
+  A sample that is not homogeneous is not necessarily admixed: at a K
+  with no cluster for its ancestry it simply has nowhere to be
+  homogeneous. Read the by-super-pop table before calling these admixed.
+
+  cohort      homogeneous    other    total
+  1KG                1990     1176     3166
+  ALMARRI              47       90      137
+  HGDP                389      536      925
+  MXB                  50        0       50
+  SGDP                 45      234      279
+
+  super_pop   homogeneous    other    total
+  AFR                 833      193     1026
+  AMR                 140      481      621
+  EAS                 730      160      890
+  EUR                 387      436      823
+  MEN                  69      252      321
+  OCE                  30       25       55
+  SAS                 332      489      821
+
+------------------------------------------------------------------------------
+2. DONOR AND REFERENCE SPLIT
+------------------------------------------------------------------------------
+  super_pop    homog  reference  donors   %don  unused
+  AFR            833         65      82    56%     686
+  AMR            140         64      66    51%      10
+  EAS            730         65     113    63%     552
+  EUR            387         65      32    33%     290
+  MEN             69         30      29    49%      10
+  OCE             30         14       0     0%      16
+  SAS            332         65       0     0%     267
+
+  'unused' are homogeneous samples in neither role. For the
+  benchmark set they are the real_homogeneous TEST pool, minus any
+  that are 1000 Genomes (a 1000 Genomes test sample would be
+  imputed against its own haplotypes in the server's panel).
+
+  super_pop   unused  of which 1KG  TEST pool
+  AFR            686           671         15
+  AMR             10             0         10
+  EAS            552           536         16
+  EUR            290           279         11
+  MEN             10             0         10
+  OCE             16             0         16
+  SAS            267           257         10
+
+------------------------------------------------------------------------------
+3. MODELS, GENERATIONS AND DONOR REUSE
+------------------------------------------------------------------------------
+  reuse = haplotype-draws needed / donor haplotypes available
+        = (n_individuals x 2 x proportion) / (2 x n_donors)
+
+  model     gen     n  component   prop  donors   reuse
+  LAT3       16   300  NAT         0.50      66    2.3x
+  LAT3       16   300  EUR         0.45      32    4.2x
+  LAT3       16   300  AFR         0.05      82    0.2x
+  CAR3       16   200  NAT         0.10      66    0.3x
+  CAR3       16   200  EUR         0.50      32    3.1x
+  CAR3       16   200  AFR         0.40      82    1.0x
+  AFAM2       7   200  AFR         0.80      82    2.0x
+  AFAM2       7   200  EUR         0.20      32    1.2x
+  MENA3      30   200  EUR         0.30      32    1.9x
+  MENA3      30   200  MEN         0.50      29    3.4x
+  MENA3      30   200  AFR         0.20      82    0.5x
+  MENEUR      2   200  MEN         0.50      29    3.4x
+  MENEUR      2   200  EUR         0.50      32    3.1x
+  EASEUR      2   200  EAS         0.50     113    0.9x
+  EASEUR      2   200  EUR         0.50      32    3.1x
+  NAT1        0    60  NAT         1.00      66    0.9x
+  EUR1        0    60  EUR         1.00      32    1.9x
+  AFR1        0    60  AFR         1.00      82    0.7x
+  EAS1        0    60  EAS         1.00     113    0.5x
+  MEN1        0    60  MEN         1.00      29    2.1x
+
+  total simulated individuals: 1600
+
+  Reuse alone does not say how related the simulated individuals
+  are. Expected kinship does, given how 6b draws (see the header):
+  two individuals from different simu-mix runs (any two gen-0
+  controls) copy the same donor haplotype at a marker with
+  probability sum_P p_P^2 / (2 x donors_P); inside one run, never.
+
+  model     gen     n   kinship  tag
+  LAT3       16   300    0.0051  ok (no pair expected at 3rd degree)
+  CAR3       16   200    0.0050  ok (no pair expected at 3rd degree)
+  AFAM2       7   200    0.0045  ok (no pair expected at 3rd degree)
+  MENA3      30   200    0.0060  ok (no pair expected at 3rd degree)
+  MENEUR      2   200    0.0082  watch (some pairs may reach 3rd degree; none closer)
+  EASEUR      2   200    0.0050  ok (no pair expected at 3rd degree)
+  NAT1        0    60    0.0076  watch (whole chromosomes are shared, so some pairs reach 3rd degree; none closer)
+  EUR1        0    60    0.0156  watch (whole chromosomes are shared, so some pairs reach 3rd degree; none closer)
+  AFR1        0    60    0.0061  watch (whole chromosomes are shared, so some pairs reach 3rd degree; none closer)
+  EAS1        0    60    0.0044  watch (whole chromosomes are shared, so some pairs reach 3rd degree; none closer)
+  MEN1        0    60    0.0172  watch (whole chromosomes are shared, so some pairs reach 3rd degree; none closer)
+
+  KING bins: 0.0442 3rd degree, 0.0884 2nd, 0.177 1st. Tags are
+  calibrated on a Monte Carlo of mixer + simu-mix (20 Nov); 6e
+  measures the realised distribution once the cohort is built.
+
+------------------------------------------------------------------------------
+4. REMOVED, AND WHY
+------------------------------------------------------------------------------
+  duplicates dropped (KING)              153   same person twice under two ids; one copy kept
+  excluded by name                        60   e.g. CHMI_CHMI3_WGS2, a hydatidiform-mole cell line
+  1000G-via-SGDP (donor-ineligible)       41   inside TOPMed/Michigan panels under an NA/HG id
+  duplicate pairs named by metadata       36   cross-check: KING should find at least these
+
+------------------------------------------------------------------------------
+5. RELATEDNESS POLICY
+------------------------------------------------------------------------------
+  Only duplicates and MZ twins (KING kinship > 0.354) are removed.
+  First, second and third degree relatives are KEPT and reported.
+
+  This is deliberate and matches the downstream analysis: the GWAS uses
+  GENESIS with a GRM, which models relatedness rather than requiring
+  unrelated samples. Excluding everything that looks related would
+  preferentially remove individuals from less-studied populations,
+  where background relatedness is higher and reference panels are
+  thinner -- shrinking exactly the groups this project exists to
+  measure. The relatedness distribution belongs in the methods.
+
+==============================================================================
