@@ -56,6 +56,11 @@ CHIP_NAME="${CHIP_NAME:-gsa_jessica}"
 # and push, so they follow whatever restriction the arrays were given.
 PARTITION="${PARTITION:-}"
 NODELIST="${NODELIST:-}"
+# A finalize job already queued or running that this chain must follow. It is
+# excluded from the "already queued" refusal below, and the first job
+# submitted here waits on it (afterany), so two finalizes never commit and
+# push from this one checkout at the same time.
+AFTER="${AFTER:-}"
 SBATCH_PLACE=""
 [[ -n "$PARTITION" ]] && SBATCH_PLACE="--partition=${PARTITION}"
 [[ -n "$NODELIST" ]] && SBATCH_PLACE="${SBATCH_PLACE} --nodelist=${NODELIST}"
@@ -152,7 +157,9 @@ echo "=========================================================="
 # Nothing of an earlier finalize submission still queued: two finalize jobs on
 # one checkout would commit and push over each other.
 if command -v squeue > /dev/null; then
-    _q=$(squeue -h -u "${USER:-$(id -un)}" -o '%A %j %T %R' | awk '$2 == "finalize_pilot"' | sort -u)
+    _q=$(squeue -h -u "${USER:-$(id -un)}" -o '%A %j %T %R' \
+         | awk -v after="$AFTER" '$2 == "finalize_pilot" && $1 != after' | sort -u)
+    [[ -n "$AFTER" ]] && echo "[check] chaining behind finalize job ${AFTER} (afterany)"
     if [[ -n "$_q" ]]; then
         echo "[check] finalize_pilot already queued:" >&2
         sed 's/^/            /' <<<"$_q" >&2
@@ -173,7 +180,7 @@ for _c in $COHORTS; do
     [[ -n "$pop" && "$gen" =~ ^[0-9]+$ && ( "$tr" == NAT || "$tr" == NATMXB ) ]] \
         || die "COHORTS entry '${_c}' is not <ADMIX_POP>:<GEN>:<NAT|NATMXB>"
     var="RFMIX_${pop}"; rf="${!var:-}"
-    [[ -n "$rf" ]] || die "${var} must hold the array ids this cohort's RFMix finalize waits on (colon-separated), or 'none' when every combo is already on disk"
+    [[ -n "$rf" ]] || die "${var} must hold the array ids this cohort's RFMix finalize waits on (colon-separated), 'none' when every combo is already on disk, or 'skip' when its RFMix finalize is already queued or done"
     var="FLARE_${pop}"; fl="${!var:-}"
     [[ "$fl" == none ]] && fl=""
     # "done": the FLARE output is already on disk (every .anc.vcf.gz written),
@@ -183,16 +190,20 @@ for _c in $COHORTS; do
 done
 
 for pop in "${POPS[@]}"; do
-    [[ "${RF[$pop]}" != none ]] && check_dep "${pop} RFMix" "${RF[$pop]}"
+    [[ "${RF[$pop]}" != none && "${RF[$pop]}" != skip ]] && check_dep "${pop} RFMix" "${RF[$pop]}"
     [[ -n "${FL[$pop]}" && "${FL[$pop]}" != done ]] && check_dep "${pop} FLARE" "${FL[$pop]}"
     [[ "${FL[$pop]}" == done ]] && echo "[check] ${pop} FLARE: output already complete -- its finalize waits only for its turn"
 done
 
 ex_of () { echo "ADMIX_POP=${1},GEN=${GEN[$1]},TRACKS_TO_RUN=${TRACK[$1]}"; }
 
-_prev=""
+_prev="$AFTER"
 declare -A FIN_RF FIN_FL
 for pop in "${POPS[@]}"; do
+    if [[ "${RF[$pop]}" == skip ]]; then
+        echo "  (${pop}: RFMix finalize skipped -- already queued or done)"
+        continue
+    fi
     if [[ "${RF[$pop]}" == none ]]; then
         dep=""; [[ -n "$_prev" ]] && dep="--dependency=afterany:${_prev}"
     else
@@ -223,7 +234,7 @@ echo
 echo "=========================================================="
 for pop in "${POPS[@]}"; do
     printf '  %-8s finalize RFMix-only %-10s finalize +FLARE %s\n' \
-        "$pop" "${FIN_RF[$pop]}" "${FIN_FL[$pop]:-(none)}"
+        "$pop" "${FIN_RF[$pop]:-(skipped)}" "${FIN_FL[$pop]:-(none)}"
 done
 echo "  They run one after another, in the order printed above."
 echo "=========================================================="
