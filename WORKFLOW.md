@@ -164,6 +164,19 @@ F. LAI SIMULATION + ACCURACY   publication stages 4-6, chained to 4a
       other people, not the partition. Never pass --exclude on a command
       line: it replaces the scripts' own --exclude=mhgcp-t01..t12, and
       those nodes kill these binaries with SIGILL.
+    - finalize_pilot.sbatch (2 Dec): its environment setup runs with errexit
+      and nounset OFF and reports conda / Rscript. Job 3799916 died in one
+      second, exit 1, with a .out and .err of zero bytes: `source
+      "$HOME/.bashrc" 2>/dev/null || true` under `set -u`, and a .bashrc
+      whose first line reads $PS1. nounset exits the shell rather than
+      failing a command, so `|| true` does not catch it, and 2>/dev/null
+      throws the message away. The Brazilian-like tables were not written
+      although all 264 of its combos were done.
+    - 6b (2 Dec): the big chromosomes need far more than 24 h. Tasks 1-7 and
+      9 hit TIMEOUT at 1-00:00:06 part way through their 11 models (chr1 was
+      in MENA3 batch 4/6 after 22 h), so submit the remaining chromosomes
+      with an explicit --time. Already-simulated models are skipped on a
+      resubmission (the .hanc/.hanc2/.phgeno test), so nothing is redone.
     - scripts/rfmix-quick-check.py: one finished chromosome per arm scored
       against the truth while the arrays run (read-only)
     - FLARE (30 Nov, before any FLARE task had ever finished): the target

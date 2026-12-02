@@ -48,11 +48,33 @@ FLARE_CHIP_WD="${PROJECT_ROOT}/03_flare_${CHIP_NAME}/${ADMIX_POP}/gen${GEN}"
 # --- conda / R environment ---
 # unset any stale python env so shapeit5's R gets the right libraries
 unset PYTHONHOME PYTHONPATH
-source "$HOME/.bashrc" 2>/dev/null || true
-if command -v conda &>/dev/null; then
-    source "$(conda info --base 2>/dev/null)/etc/profile.d/conda.sh" 2>/dev/null || true
-    conda activate shapeit5 2>/dev/null || echo "[warn] conda activate shapeit5 failed"
+
+# THE ENVIRONMENT SETUP RUNS WITH errexit AND nounset OFF, AND SAYS WHAT IT GOT.
+#
+# Job 3799916 (2 Dec) died in ONE SECOND with exit 1 and a .out and .err of
+# zero bytes -- nothing to diagnose from. The cause is this block: a .bashrc
+# that reads an unset variable, as the usual first line
+#     [ -z "$PS1" ] && return
+# does, aborts the whole script under `set -u`; `2>/dev/null` throws the
+# "PS1: unbound variable" away, and `|| true` does NOT catch it, because
+# nounset exits the shell rather than failing a command (checked both ways).
+# So the job vanished without a word, and the Brazilian-like tables were
+# never written even though all 264 of its combos were on disk.
+#
+# .bashrc is sourced only to pick up conda, so it is sourced defensively and
+# its output discarded. Then what actually matters -- conda, Rscript -- is
+# reported, so a failure here can never again be silent. The 3b arms use
+# `module load anaconda3/2024.06` and do not read .bashrc at all.
+set +eu
+source "$HOME/.bashrc" > /dev/null 2>&1
+if command -v conda > /dev/null 2>&1; then
+    source "$(conda info --base 2>/dev/null)/etc/profile.d/conda.sh" > /dev/null 2>&1
+    conda activate shapeit5 > /dev/null 2>&1 || echo "[warn] conda activate shapeit5 failed"
+else
+    echo "[warn] no conda on PATH after sourcing .bashrc"
 fi
+set -eu
+echo "[finalize_pilot] env: conda=${CONDA_PREFIX:-<none>}  Rscript=$(command -v Rscript || echo '<none>')  python3=$(command -v python3 || echo '<none>')"
 
 echo "==================================================================="
 echo "[finalize_pilot] host=$(hostname)  time=$(date -u +%FT%TZ)"
