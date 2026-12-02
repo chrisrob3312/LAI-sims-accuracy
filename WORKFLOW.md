@@ -141,11 +141,17 @@ F. LAI SIMULATION + ACCURACY   publication stages 4-6, chained to 4a
       partial read ending mid-line fails loudly, and one ending on a line
       boundary would have passed and scored RFMix on part of the chip. Check
       finished chip combos agree on their site count per chromosome.
-    - the prep lock (1 Dec): flock's status was never checked, and chip task
-      3790266_11 died at 3 seconds with "flock: 9: Resource deadlock
-      avoided" (EDEADLK) before the prep ran. All four arms now retry the
-      lock six times with backoff and fail loudly rather than running the
-      prep unlocked beside another task's plink2.
+    - the prep lock (1-2 Dec). flock's status was never checked, and chip
+      task 3790266_11 died at 3 seconds on EDEADLK ("flock: 9: Resource
+      deadlock avoided") before the prep ran. Worse, on 2 Dec ALL 19 tasks
+      still "running" -- up to 1 d 9 h each, 4 CPUs apiece -- were blocked
+      on the unbounded `flock -x 9`, every one of them a (cohort, arm,
+      chromosome) that had written no combo log at all. The lock is now
+      ADVISORY: extract_haps writes under a private prefix and renames the
+      pair into place with its cache marker last, so concurrent extractions
+      are safe and only waste a plink2 pass; the lock is waited for
+      PREP_LOCK_WAIT (900 s) and then skipped with a note. The 7-column
+      .sample rewrite uses a per-task temp name too.
     - scripts/rfmix-quick-check.py: one finished chromosome per arm scored
       against the truth while the arrays run (read-only)
     - FLARE (30 Nov, before any FLARE task had ever finished): the target

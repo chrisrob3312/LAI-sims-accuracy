@@ -235,19 +235,35 @@ extract_haps () {
     fi
     if [[ -n "$why" ]]; then
         echo "[$(date +%T)] [chr${CHR}] ${label}: extracting (${why})"
-        rm -f "${out}.haps" "${out}.sample" "${out}.keep.md5"
+        # Every task of this chromosome may run this. plink2 writes under a
+        # private prefix and the pair is RENAMED into place, the cache marker
+        # last, so a concurrent task either sees the old pair or the new one,
+        # never a half-written .haps (1 Dec: the chip-cut file, written in
+        # place, failed 11 tasks that read it mid-write). Two tasks that both
+        # extract write identical content, so either rename order is fine --
+        # which is what lets the prep lock below be advisory.
+        local tmp="${out}.new.$$"
+        rm -f "${out}.keep.md5"
         if ! plink2 --bcf "$PANEL" \
                --keep <(awk '{print 0, $1}' "$keep_file") \
                --export haps \
                --threads "$THREADS" \
-               --out "$out" \
+               --out "$tmp" \
                > "${out}.plink.log" 2>&1; then
             echo "ERROR: [chr${CHR}] plink2 --export haps failed for ${label}; ${out}.plink.log:" >&2
             cat "${out}.plink.log" >&2
-            rm -f "${out}.haps" "${out}.sample"
+            rm -f "${tmp}".*
             return 1
         fi
-        echo "$want" > "${out}.keep.md5"
+        if [[ ! -s "${tmp}.haps" || ! -s "${tmp}.sample" ]]; then
+            echo "ERROR: [chr${CHR}] ${label}: plink2 exited 0 but wrote no ${tmp}.haps/.sample" >&2
+            rm -f "${tmp}".*
+            return 1
+        fi
+        mv -f "${tmp}.haps" "${out}.haps"
+        mv -f "${tmp}.sample" "${out}.sample"
+        rm -f "${tmp}".*
+        echo "$want" > "${out}.keep.md5.$$" && mv -f "${out}.keep.md5.$$" "${out}.keep.md5"
     fi
 
     # Rebuild .sample in SHAPEIT 7-column format UNCONDITIONALLY. Older cached
@@ -261,8 +277,8 @@ extract_haps () {
             echo "ID_1 ID_2 missing father mother sex plink_pheno"
             echo "0 0 0 D D D B"
             sed '1,2d' "${out}.sample" | awk '{print $1, $2, $3, 0, 0, 0, -9}'
-        } > "${out}.sample.rewrite"
-        mv "${out}.sample.rewrite" "${out}.sample"
+        } > "${out}.sample.rewrite.$$"
+        mv -f "${out}.sample.rewrite.$$" "${out}.sample"
     fi
     if ! msg=$(haps_pair_check "${out}.haps" "${out}.sample"); then
         echo "ERROR: [chr${CHR}] ${label}: ${msg} -- not handing RFMix an inconsistent pair" >&2
@@ -307,15 +323,19 @@ mkdir -p "$WORKDIR"
     # (EDEADLK) before the prep ran at all. Its status was never checked, and
     # under set -e the task simply ended. Retry, then give up loudly -- never
     # run the prep unlocked beside another task's plink2.
-    _fl=0
-    for _t in 1 2 3 4 5 6; do
-        if flock -x -w 1800 9; then _fl=1; break; fi
-        echo "[$(date +%T)] [chr${CHR}] prep lock refused (attempt ${_t}/6); retrying" >&2
-        sleep $((_t * 15))
-    done
-    if [[ "$_fl" -ne 1 ]]; then
-        echo "ERROR: [chr${CHR}] could not take the prep lock ${_prep_lock} after 6 attempts" >&2
-        exit 1
+    # ADVISORY ONLY. It keeps tasks of one chromosome from each running the
+    # same plink2 pass, which is wasted work, not a correctness problem:
+    # extract_haps renames its output into place, so concurrent extractions
+    # are safe. So a lock that is refused, or held by a task that is stuck,
+    # must never strand this one -- on 1 Dec all 19 tasks still "running"
+    # were blocked here on an unbounded `flock -x 9`, 4 CPUs each doing
+    # nothing, with 1.6 days still to burn before the time limit, and chip
+    # task 3790266_11 had already died outright on EDEADLK with its status
+    # unchecked.
+    if flock -x -w "${PREP_LOCK_WAIT:-900}" 9; then
+        echo "[$(date +%T)] [chr${CHR}] prep lock held"
+    else
+        echo "[$(date +%T)] [chr${CHR}] NOTE: prep lock not acquired after ${PREP_LOCK_WAIT:-900}s -- continuing without it (extraction renames its output into place, so this is safe; it may duplicate another task's plink2 pass)" >&2
     fi
     echo "[$(date +%T)] [chr${CHR}] extracting per-pop reference haps (prep-lock held)"
     extract_haps NAT_HGDP        "$NAT_HGDP_RFMIX"
