@@ -61,6 +61,10 @@ NODELIST="${NODELIST:-}"
 # submitted here waits on it (afterany), so two finalizes never commit and
 # push from this one checkout at the same time.
 AFTER="${AFTER:-}"
+# "none" means the same as unset: nothing to follow. Without this, AFTER=none
+# became --dependency=afterany:none and sbatch refused it with the same "Job
+# dependency problem" the script exists to prevent (3 Dec).
+[[ "$AFTER" == none ]] && AFTER=""
 SBATCH_PLACE=""
 [[ -n "$PARTITION" ]] && SBATCH_PLACE="--partition=${PARTITION}"
 [[ -n "$NODELIST" ]] && SBATCH_PLACE="${SBATCH_PLACE} --nodelist=${NODELIST}"
