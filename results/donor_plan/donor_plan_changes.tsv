@@ -1,0 +1,7 @@
+list	pop	action	sample	relatives_kept_out	reason
+afr_simulation	YRI	out	NA18856	NA18857	swapped to keep fewer relatives out
+afr_simulation	YRI	out	NA18858	NA18860	swapped to keep fewer relatives out
+afr_simulation	YRI	out	NA18861	NA18863	swapped to keep fewer relatives out
+afr_simulation	YRI	in	NA18487	NA18485	fewest relatives kept out
+afr_simulation	YRI	in	NA18498	NA18497	fewest relatives kept out
+afr_simulation	YRI	in	NA18852	NA18854	fewest relatives kept out
