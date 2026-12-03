@@ -186,6 +186,14 @@ F. LAI SIMULATION + ACCURACY   publication stages 4-6, chained to 4a
       copies to results/ only on exit 0, so finalize 3801678 and 3801680
       each threw away an hour of scoring. The Brazilian-like cohort, which
       does run that panel, passed; that asymmetry is the signature.
+    - scripts/simset-model-vcf.sh: a private temp per process (3 Dec). 6d and
+      6e are queued with the SAME dependency (afterok on 6b), so they start
+      together, and both call this helper for the same (chromosome, model).
+      With one fixed ".haps.tmp" name, six concurrent processes gave one
+      success and five `mv: cannot stat` aborts -- lost 6d tasks and 6e
+      itself, under set -e. Content was never at risk (identical bytes).
+      The helper is invoked by path, so a git pull fixes already-queued 6d /
+      6e without resubmitting them.
     - queued_id returns EVERY live array id of a stage, colon-joined (3 Dec),
       not just the first. A stage can be split across two arrays -- 6b was,
       when the remaining chromosomes were resubmitted beside four already

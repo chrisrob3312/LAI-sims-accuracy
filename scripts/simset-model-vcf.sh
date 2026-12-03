@@ -75,14 +75,37 @@ haps_ok () {
     [[ "$(wc -l < "${prefix}.haps")" -eq "$nsites" ]] || return 1
     awk 'NR>2 {print $2}' "${prefix}.sample" | cmp -s - "${work}/names"
 }
+# TWO PROCESSES CAN BE HERE AT ONCE, so every temp name carries this one's pid.
+#
+# 6d and 6e are queued with the SAME dependency (afterok on 6b), so they start
+# together: 6d's task for chromosome N and 6e, which walks every chromosome,
+# both call this script for the same (chromosome, model) and both may decide
+# the pair needs building. With the fixed names ".haps.tmp" and ".sample.tmp"
+# they wrote one file between them and raced to rename it: measured with six
+# concurrent processes, ONE succeeded and FIVE died on
+#
+#   mv: cannot stat 'p.haps.tmp': No such file or directory
+#
+# because the winner had already moved it away. Under this script's
+# `set -euo pipefail` that aborts the caller -- a 6d chip-cell task, or the
+# whole of 6e -- after it has done its work. The file's CONTENT was never at
+# risk: every writer produces identical bytes, so this is lost tasks, not a
+# corrupt cohort. Found 3 Dec, before 6d and 6e had ever run together.
+#
+# With a private temp per process all six succeed. mv within one directory is
+# atomic, both contents are identical, and whichever lands second simply
+# wins, so a reader always sees a whole file.
 if ! haps_ok; then
     if [[ -s "${prefix}.haps" && "$(head -c 1 "${prefix}.haps")" == "#" ]]; then
-        [[ -e "${prefix}.batches" ]] || mv "${prefix}.haps" "${prefix}.batches"
+        # The other process may be moving the same note aside; losing that
+        # race is not an error, so do not let it stop this build.
+        [[ -e "${prefix}.batches" ]] || mv "${prefix}.haps" "${prefix}.batches" 2>/dev/null || true
     fi
-    paste -d' ' <(cut -d' ' -f1-5 "$sites") <(sed 's/./& /g; s/ $//' "$phg") > "${prefix}.haps.tmp"
-    mv "${prefix}.haps.tmp" "${prefix}.haps"
-    { echo "ID_1 ID_2 missing"; echo "0 0 0"; awk '{print $1, $1, 0}' "${work}/names"; } > "${prefix}.sample.tmp"
-    mv "${prefix}.sample.tmp" "${prefix}.sample"
+    _t="$$"
+    paste -d' ' <(cut -d' ' -f1-5 "$sites") <(sed 's/./& /g; s/ $//' "$phg") > "${prefix}.haps.tmp.${_t}"
+    { echo "ID_1 ID_2 missing"; echo "0 0 0"; awk '{print $1, $1, 0}' "${work}/names"; } > "${prefix}.sample.tmp.${_t}"
+    mv -f "${prefix}.haps.tmp.${_t}" "${prefix}.haps"
+    mv -f "${prefix}.sample.tmp.${_t}" "${prefix}.sample"
     haps_ok || { echo "ERROR: built ${prefix}.haps/.sample but they do not check out" >&2; exit 1; }
 fi
 
