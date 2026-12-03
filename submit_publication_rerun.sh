@@ -242,7 +242,7 @@ elif [[ "$START_STAGE" -gt 1 && -z "$AFTER_JOB" ]]; then
        outputs are on disk (the inputs are then checked before anything is
        queued). Without either, stage ${START_STAGE} would be queued with no
        dependency and start before its inputs exist. Find a job id with:
-         squeue -u \$USER --format='%.12i %.20j %.8T'"
+         squeue -a -u \$USER --format='%.12i %.20j %.8T'"
 fi
 [[ "$START_STAGE" -le "$STOP_STAGE" ]] || die "START_STAGE > STOP_STAGE"
 echo "[precheck] submitting stages ${START_STAGE}..${STOP_STAGE}${AFTER_JOB:+ after job ${AFTER_JOB}}"
@@ -260,7 +260,7 @@ if command -v squeue > /dev/null; then
     want 4 && _names+="2b_simu "
     want 5 && _names+="3b_rfmix 3b_homog 3b_chip 3b_chip_homog 3b_flare "
     want 6 && _names+="finalize_pilot "
-    _queued=$(squeue -h -u "${USER:-$(id -un)}" -o '%A %j %T' | awk -v n="$_names" 'index(n, " " $2 " ")' | sort -u)
+    _queued=$(squeue -a -h -u "${USER:-$(id -un)}" -o '%A %j %T' | awk -v n="$_names" 'index(n, " " $2 " ")' | sort -u)
     if [[ -n "$_queued" ]]; then
         echo "[precheck] stages this run would submit are still queued from an earlier submission:" >&2
         sed 's/^/            /' <<<"$_queued" >&2
@@ -664,7 +664,7 @@ if [[ "$STOP_STAGE" -lt 6 ]]; then
 fi
 echo
 echo "Watch progress with:"
-echo "  squeue -u \$USER --states=PD,R --format='%.10i %.15j %.8T %.10M %R'"
+echo "  squeue -a -u \$USER --states=PD,R --format='%.10i %.15j %.8T %.10M %R'"
 echo
 echo "Stage 7 (deck + table + figure regen) happens on the main-loop side"
 echo "automatically once stage 6 commits land on origin."

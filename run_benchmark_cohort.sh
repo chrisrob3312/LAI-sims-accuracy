@@ -374,7 +374,7 @@ stop_sub () {
 # (The publication driver refuses the same way.)
 queued_id () {   # <job name> -> the base id of a LIVE queued/running job of that name
     command -v squeue > /dev/null || return 0
-    squeue -h -u "${USER:-$(id -un)}" -n "$1" -o '%F %r' \
+    squeue -a -h -u "${USER:-$(id -un)}" -n "$1" -o '%F %r' \
         | awk '$2 != "DependencyNeverSatisfied" {print $1}' | sort -u | head -1
 }
 # A job pending on DependencyNeverSatisfied waits on a job that failed and will
@@ -385,7 +385,7 @@ refuse_dead () {   # <job name>...
     command -v squeue > /dev/null || return 0
     local n dead=""
     for n in "$@"; do
-        dead+=$(squeue -h -u "${USER:-$(id -un)}" -n "$n" -t PD -o '%F %r' \
+        dead+=$(squeue -a -h -u "${USER:-$(id -un)}" -n "$n" -t PD -o '%F %r' \
                 | awk -v n="$n" '$2 == "DependencyNeverSatisfied" {print " " $1 " (" n ")"}' | sort -u | tr -d '\n')
     done
     [[ -z "$dead" ]] && return 0

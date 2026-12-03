@@ -186,6 +186,15 @@ F. LAI SIMULATION + ACCURACY   publication stages 4-6, chained to 4a
       copies to results/ only on exit 0, so finalize 3801678 and 3801680
       each threw away an hour of scoring. The Brazilian-like cohort, which
       does run that panel, passed; that asymmetry is the signature.
+    - EVERY driver's squeue guard takes -a (3 Dec). `atkinson` is a HIDDEN
+      partition, so plain squeue omits jobs running there -- 3 visible of 9
+      real, measured. Every "is this already queued?" guard reads squeue, so
+      all of them answered "nothing queued" while atkinson jobs ran: the
+      benchmark driver's queued_id and refuse_dead, and the double-submission
+      guards in submit_remaining.sh, submit_finalize.sh, resubmit_flare.sh
+      and submit_publication_rerun.sh. On 3 Dec the driver's dry run offered
+      to submit a SECOND 6b array on top of a queued one. Use squeue -a by
+      hand too.
     - 6b / 6d / 6e (3 Dec): `unset PYTHONHOME PYTHONPATH` after conda
       activate, and -I on 6b's .hanc -> .hanc2 transpose, the only python3
       call in these stages that lacked it. All nine 6b tasks of job 3801056

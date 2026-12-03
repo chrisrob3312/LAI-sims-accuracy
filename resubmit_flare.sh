@@ -101,7 +101,7 @@ echo "[check] 3b_flare_wgs-jointcall_clm.sh and scripts/flare-to-lat3.py are the
 
 # --- 2. nothing of the old submission is still queued ------------------------
 if command -v squeue > /dev/null; then
-    _q=$(squeue -h -u "${USER:-$(id -un)}" -o '%A %j %T' | awk '$2 == "3b_flare" || $2 == "finalize_pilot"' | sort -u)
+    _q=$(squeue -a -h -u "${USER:-$(id -un)}" -o '%A %j %T' | awk '$2 == "3b_flare" || $2 == "finalize_pilot"' | sort -u)
     if [[ -n "$_q" ]]; then
         echo "[check] still queued from the earlier submission:" >&2
         sed 's/^/            /' <<< "$_q" >&2

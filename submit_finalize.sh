@@ -123,7 +123,7 @@ check_dep () {
         if [[ -z "$states" ]]; then
             # slurmdbd can lag a few seconds behind a just-submitted array, so
             # ask the controller before calling the dependency impossible.
-            if [[ -n "$(squeue -h -j "$id" -o '%A' 2>/dev/null)" ]]; then
+            if [[ -n "$(squeue -a -h -j "$id" -o '%A' 2>/dev/null)" ]]; then
                 echo "[check] ${what}: ${id} -- queued (not in sacct yet); afterok can still be satisfied"
                 continue
             fi
@@ -161,7 +161,7 @@ echo "=========================================================="
 # Nothing of an earlier finalize submission still queued: two finalize jobs on
 # one checkout would commit and push over each other.
 if command -v squeue > /dev/null; then
-    _q=$(squeue -h -u "${USER:-$(id -un)}" -o '%A %j %T %R' \
+    _q=$(squeue -a -h -u "${USER:-$(id -un)}" -o '%A %j %T %R' \
          | awk -v after="$AFTER" '$2 == "finalize_pilot" && $1 != after' | sort -u)
     [[ -n "$AFTER" ]] && echo "[check] chaining behind finalize job ${AFTER} (afterany)"
     if [[ -n "$_q" ]]; then

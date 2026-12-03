@@ -107,7 +107,7 @@ echo "[check] the 1-2 Dec fixes are on disk"
 # that is RUNNING with no combo log is stuck in the prep (the 2 Dec case), so
 # those are named with the scancel line for them.
 if command -v squeue > /dev/null; then
-    _q=$(squeue -h -u "${USER:-$(id -un)}" -o '%i %j %T' \
+    _q=$(squeue -a -h -u "${USER:-$(id -un)}" -o '%i %j %T' \
          | awk '$2 ~ /^3b_(rfmix|homog|chip|chip_homog)$/ || $2 == "finalize_pilot"')
     if [[ -n "$_q" ]]; then
         echo "[check] this project already has jobs queued:" >&2
