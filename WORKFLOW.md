@@ -186,6 +186,17 @@ F. LAI SIMULATION + ACCURACY   publication stages 4-6, chained to 4a
       copies to results/ only on exit 0, so finalize 3801678 and 3801680
       each threw away an hour of scoring. The Brazilian-like cohort, which
       does run that panel, passed; that asymmetry is the signature.
+    - 6b / 6d / 6e (3 Dec): `unset PYTHONHOME PYTHONPATH` after conda
+      activate, and -I on 6b's .hanc -> .hanc2 transpose, the only python3
+      call in these stages that lacked it. All nine 6b tasks of job 3801056
+      died with "AssertionError: SRE module mismatch" from
+      /share/apps/anaconda3/2024.06 -- the system stdlib loaded against the
+      conda env's interpreter, because `module load anaconda3/2024.06` in
+      the submitting shell exports PYTHONHOME/PYTHONPATH and sbatch
+      --export=ALL carries them in. Each task died at the first model it
+      actually had to simulate (finished models are skipped), which is where
+      the first python3 call lands -- not at the heaviest model, as the
+      pattern first suggested. 2b has unset these since July.
     - 6b (2 Dec): the big chromosomes need far more than 24 h. Tasks 1-7 and
       9 hit TIMEOUT at 1-00:00:06 part way through their 11 models (chr1 was
       in MENA3 batch 4/6 after 22 h), so submit the remaining chromosomes

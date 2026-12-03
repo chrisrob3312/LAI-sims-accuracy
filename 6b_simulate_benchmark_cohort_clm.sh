@@ -167,6 +167,20 @@ if [[ -z "${CONDA_PREFIX:-}" || "${CONDA_DEFAULT_ENV:-}" != "$CONDA_ENV" ]]; the
     source "$(conda info --base)/etc/profile.d/conda.sh"
     conda activate "$CONDA_ENV"
 fi
+# The system anaconda's stdlib must not be loaded against this env's python.
+# `module load anaconda3/2024.06` sets PYTHONHOME and PYTHONPATH at
+# /share/apps/anaconda3/2024.06, and sbatch --export=ALL (the default) carries
+# them into the job. The conda activate above then puts a DIFFERENT python3
+# first on PATH, so it reads the system stdlib against its own C extensions
+# and dies at `import re`:
+#
+#   AssertionError: SRE module mismatch
+#
+# which is what killed all nine 6b tasks of job 3801056 on 2 Dec, each at the
+# first model it actually had to simulate -- that is where the first python3
+# call lands, since finished models are skipped. 2b has unset these since
+# July; these stages had not.
+unset PYTHONHOME PYTHONPATH
 for t in bcftools plink2 perl; do
     command -v "$t" >/dev/null || { echo "ERROR: $t not on PATH in env ${CONDA_ENV}" >&2; exit 127; }
 done
@@ -572,7 +586,10 @@ while IFS=$'\t' read -r model comps props gen; do
     # per site; bp2anc.pl writes one line per haplotype. Transpose once here
     # rather than making every reader guess.
     sed 's/./& /g' "${prefix}.hanc" > "${prefix}.hanc1"
-    python3 -c "import sys; rows=[l.split() for l in sys.stdin if l.strip()]; print('\n'.join(' '.join(c) for c in zip(*rows)))" \
+    # -I (isolated): ignores PYTHONHOME / PYTHONPATH / the user site dir, so a
+    # leaked system-anaconda environment cannot reach this interpreter. Every
+    # other python3 call in these stages already had it; this one did not.
+    python3 -I -c "import sys; rows=[l.split() for l in sys.stdin if l.strip()]; print('\n'.join(' '.join(c) for c in zip(*rows)))" \
         < "${prefix}.hanc1" | tr -d ' ' > "${prefix}.hanc2"
     rm -f "${prefix}.hanc1"
     n_hap_out=$(wc -l < "${prefix}.hanc")
