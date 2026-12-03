@@ -372,10 +372,19 @@ stop_sub () {
 # A stage whose job is still queued or running is not queued again: two
 # copies would write one tree. Later stages depend on the queued one instead.
 # (The publication driver refuses the same way.)
-queued_id () {   # <job name> -> the base id of a LIVE queued/running job of that name
+queued_id () {   # <job name> -> EVERY live queued/running base id of that name, "a:b"
+    # All of them, not the first. A stage can legitimately be split across two
+    # arrays -- 6b was, on 3 Dec, when the remaining chromosomes had to be
+    # resubmitted beside four already running because scontrol cannot raise
+    # ArrayTaskThrottle on this cluster (the submit plugin re-validates and
+    # rejects the update for carrying no --mem). With `head -1`, 6d's
+    # afterok named only one of the two and would have started while the
+    # other was still writing the simset. Colon-joined is exactly what
+    # --dependency=afterok: wants, and the caller already builds DEP that way.
     command -v squeue > /dev/null || return 0
     squeue -a -h -u "${USER:-$(id -un)}" -n "$1" -o '%F %r' \
-        | awk '$2 != "DependencyNeverSatisfied" {print $1}' | sort -u | head -1
+        | awk '$2 != "DependencyNeverSatisfied" {print $1}' | sort -u \
+        | awk '{ids = ids (ids == "" ? "" : ":") $1} END {if (ids != "") print ids}'
 }
 # A job pending on DependencyNeverSatisfied waits on a job that failed and will
 # never start. It is not "already queued": counting it so would leave the stage

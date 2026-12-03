@@ -186,6 +186,14 @@ F. LAI SIMULATION + ACCURACY   publication stages 4-6, chained to 4a
       copies to results/ only on exit 0, so finalize 3801678 and 3801680
       each threw away an hour of scoring. The Brazilian-like cohort, which
       does run that panel, passed; that asymmetry is the signature.
+    - queued_id returns EVERY live array id of a stage, colon-joined (3 Dec),
+      not just the first. A stage can be split across two arrays -- 6b was,
+      when the remaining chromosomes were resubmitted beside four already
+      running, because `scontrol update ArrayTaskThrottle` is refused on this
+      cluster (the submit plugin re-validates the job and rejects an update
+      that carries no --mem). With the old `head -1`, 6d's afterok would
+      have named one of the two and started while the other still wrote the
+      simset.
     - EVERY driver's squeue guard takes -a (3 Dec). `atkinson` is a HIDDEN
       partition, so plain squeue omits jobs running there -- 3 visible of 9
       real, measured. Every "is this already queued?" guard reads squeue, so
