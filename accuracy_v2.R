@@ -714,11 +714,31 @@ ggsave(file.path(OUTDIR, "plots", "04_heatmap_panel_chr.pdf"),
        p4, width = 12, height = 6)
 
 # 5. Panel-vs-baseline paired scatter (points per (chr, hap)) for HGDPMXB panels.
-mxb_panels <- intersect(PANELS, c("NAT_HGDPMXB", "NAT_HGDPMXB_FULL"))
-if (length(mxb_panels) && BASELINE_PANEL %in% PANELS) {
-  paired_long <- long |>
-    select(track, panel, chr, hap, ancestry, concordance) |>
-    pivot_wider(names_from = panel, values_from = concordance) |>
+#
+# The panels are taken from the columns that EXIST after the pivot, not from
+# the configured PANELS list -- the same guard §"paired comparisons" uses at
+# available_panels. The Mexican-like cohort never runs NAT_HGDPMXB_FULL (its
+# MXB donors would sit in that panel's own reference), so no row of `long`
+# carries that panel, the pivot makes no such column, and all_of() aborts:
+#
+#   Error in `pivot_longer()`: Can't subset elements that don't exist.
+#   x Element `NAT_HGDPMXB_FULL` doesn't exist.
+#
+# That killed finalize jobs 3801678 and 3801680 on 2 Dec -- AFTER every table
+# had been written, so an hour of scoring produced nothing that reached the
+# repo, because run_accuracy_pilot.sh copies to the review folder only once
+# Rscript exits 0.
+paired_wide <- long |>
+  select(track, panel, chr, hap, ancestry, concordance) |>
+  pivot_wider(names_from = panel, values_from = concordance)
+mxb_panels <- intersect(c("NAT_HGDPMXB", "NAT_HGDPMXB_FULL"), names(paired_wide))
+if (!length(mxb_panels) || !(BASELINE_PANEL %in% names(paired_wide)))
+  message("[accuracy_v2] plot 05 skipped: of NAT_HGDPMXB / NAT_HGDPMXB_FULL / ",
+          BASELINE_PANEL, ", these have no scored combo: ",
+          paste(setdiff(c("NAT_HGDPMXB", "NAT_HGDPMXB_FULL", BASELINE_PANEL),
+                        names(paired_wide)), collapse = ", "))
+if (length(mxb_panels) && BASELINE_PANEL %in% names(paired_wide)) {
+  paired_long <- paired_wide |>
     pivot_longer(all_of(mxb_panels), names_to = "mxb_panel",
                  values_to = "mxb_concordance") |>
     rename(baseline_concordance = all_of(BASELINE_PANEL)) |>

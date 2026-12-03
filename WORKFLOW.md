@@ -179,6 +179,13 @@ F. LAI SIMULATION + ACCURACY   publication stages 4-6, chained to 4a
       name, so the commit was refused and the tables were left uncommitted
       in the working tree. Set the identity in the repo (shared storage, so
       every node sees it); the script never sets it.
+    - accuracy_v2.R (3 Dec): plot 05 takes its panels from the columns that
+      EXIST after the pivot, not from the configured PANELS list. The
+      Mexican-like cohort never runs NAT_HGDPMXB_FULL, so all_of() aborted
+      -- after every table had been written, and run_accuracy_pilot.sh
+      copies to results/ only on exit 0, so finalize 3801678 and 3801680
+      each threw away an hour of scoring. The Brazilian-like cohort, which
+      does run that panel, passed; that asymmetry is the signature.
     - 6b (2 Dec): the big chromosomes need far more than 24 h. Tasks 1-7 and
       9 hit TIMEOUT at 1-00:00:06 part way through their 11 models (chr1 was
       in MENA3 batch 4/6 after 22 h), so submit the remaining chromosomes
