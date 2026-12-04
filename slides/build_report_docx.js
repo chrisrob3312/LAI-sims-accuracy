@@ -363,12 +363,31 @@ children.push(bullet([
    "reference haplotypes were a poor match and adding them cost accuracy."],
 ]));
 children.push(rich([
-  ["This is the explanation the documented changes predict and it fits both cohorts, but these runs do not " +
-   "prove it. Two direct tests are queued: count the palindromic sites at which any Mexican Biobank genome " +
-   "is non-reference in each build (the mechanism predicts near zero in August), and project both panels " +
-   "onto the same PCA to see whether the Mexican Biobank genomes separate from the other Indigenous " +
-   "American reference genomes in the August build and not in the rebuild.", { i: true }],
-], { after: 200 }));
+  ["Measured, not inferred. ", { b: true }],
+  ["Re-running the liftover both ways on chromosome 22 gives the size of the artefact directly. The August " +
+   "recipe drops 22,927 palindromic records, and 22,860 of them \u2014 99.7% \u2014 carry a non-reference Mexican " +
+   "Biobank genotype. That is 16.2% of the chromosome's records, essentially all of them informative, " +
+   "filled as homozygous reference for every Mexican Biobank genome because the cohort had no record " +
+   "there. The input had already had flip-all applied, so this measures what the old recipe would drop " +
+   "from that set, which is the quantity of interest."],
+], { after: 120 }));
+children.push(rich([
+  ["And the rebuilt panel is clean. ", { b: true }],
+  ["Keeping palindromic sites has its own failure mode: a misread strand would no longer show up as a " +
+   "missing record but as a silently mirrored allele frequency, which nothing downstream would catch. " +
+   "Comparing Mexican Biobank allele frequencies against the other 395 Indigenous American genomes on " +
+   "chromosome 22, palindromic sites behave exactly like the rest \u2014 correlation 0.9162 across 9,212 " +
+   "palindromic sites against 0.9170 across 55,641 others, with 9.6% against 9.8% of sites falling on " +
+   "opposite sides of 0.5. A mirrored cohort would show a negative correlation among the palindromic " +
+   "sites and nowhere else."],
+], { after: 120 }));
+children.push(p(
+  "Two practical conclusions. Nothing needs rerunning: the artefact was in the August panel, and all three " +
+  "current cohort preparations use the recipe that keeps these sites. And the sites should be kept \u2014 A/T " +
+  "and C/G variants are dropped when merging data genotyped on unknown strands, but these are " +
+  "forward-strand whole-genome calls aligned to GRCh38, where the reference base orients the allele. " +
+  "Dropping them would discard about one informative site in six, and dropping them from one cohort is " +
+  "what caused the problem in the first place.", { after: 200 }));
 
 children.push(new Paragraph({ children: [new PageBreak()] }));
 
@@ -614,8 +633,9 @@ children.push(bullet([
   ["Required before any caller margin is quoted."],
 ]));
 children.push(bullet([
-  ["PCA and palindromic-site checks on the August and rebuilt panels — queued. ", { b: true }],
-  ["Required before the §6.2 mechanism is claimed."],
+  ["The §6.2 mechanism is measured, not queued. ", { b: true }],
+  ["The planned PCA is unnecessary: re-running the liftover both ways measures the artefact directly, and " +
+   "an allele-frequency check confirms the rebuilt panel handles these sites correctly."],
 ]));
 children.push(bullet([
   ["An HGDP + PEL arm. ", { b: true }],
