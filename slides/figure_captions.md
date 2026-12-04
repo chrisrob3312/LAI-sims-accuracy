@@ -307,6 +307,23 @@ against HGDP on the same haplotypes, Benjamini–Hochberg adjusted. RFMix only.
 `_tpr` is the same figure on the true-positive rate, directly comparable to
 her figure 2A; `_balacc` uses balanced accuracy.
 
+**What Honorato-Mauer et al. actually measure.** The true-positive rate, and
+nothing else: it is the y axis of every panel of their figures 1 and 2, the
+body of their Table 1 and the quantity compared in their Table S2. Balanced
+accuracy, specificity and F1 do not appear in that paper, and the only two
+uses of the word “precision” in it are “precision medicine” and “the highest
+precision” in the statistical sense. Their one other measurement is the
+miscall decomposition of their figure 3 — percentage of wrong calls along
+chromosome 1 and total miscall counts, split by directed error mode (AMR
+miscalled EUR, EUR miscalled AFR, and so on), which is a directed confusion
+matrix drawn as bars.
+
+So: the **layout** of this figure is theirs, and `_tpr`'s **metric** is theirs;
+`_balacc`'s metric is this study's addition, and its footer says so on the
+figure. Anything presented as “scored the way the published benchmark scores
+it” should use the true-positive rate; balanced accuracy belongs beside it as
+the thing a true-positive rate cannot see, not as a reproduction of it.
+
 **What this figure adds, and what it costs.** It shows the spread, which the
 paired-difference figure hides: haplotype-to-haplotype variation runs from
 about 0.92 to 0.99, while the shift between panels is on the order of 0.001.

@@ -97,7 +97,7 @@ def load(metric):
     return data
 
 
-def build(metric, ylabel, outstem):
+def build(metric, ylabel, outstem, provenance):
     data = load(metric)
     if not data:
         return
@@ -198,8 +198,7 @@ def build(metric, ylabel, outstem):
              "Benjamini–Hochberg adjusted\n(* p<0.05, ** p<0.01, "
              "*** p<0.001, **** p<0.0001). RFMix only. Note that the spread "
              "across haplotypes is far wider than the shift between panels: "
-             "the gains are consistent, not large.\nLayout after "
-             "Honorato-Mauer et al. 2025 figure 2A.",
+             "the gains are consistent, not large.\n" + provenance,
              ha="center", va="bottom", fontsize=8.5, color="#55606B",
              style="italic", linespacing=1.6)
     fig.subplots_adjust(left=0.085, right=0.945, top=0.905, bottom=0.145,
@@ -212,9 +211,19 @@ def build(metric, ylabel, outstem):
 
 
 def main():
+    # Honorato-Mauer et al. report the true-positive rate and nothing else:
+    # no balanced accuracy, no specificity, no F1. The layout is hers; the
+    # balanced-accuracy variant's METRIC is not, and its footer says so, so
+    # neither figure can be mistaken for a reproduction of her result.
     build("balacc", "balanced accuracy  (recall + specificity) / 2",
-          "fig_panel_boxplot_balacc")
-    build("tpr", "true-positive rate", "fig_panel_boxplot_tpr")
+          "fig_panel_boxplot_balacc",
+          "Layout after Honorato-Mauer et al. 2025 figure 2A. The METRIC is "
+          "this study's: that paper reports the true-positive rate only, and "
+          "does not use balanced accuracy.")
+    build("tpr", "true-positive rate", "fig_panel_boxplot_tpr",
+          "Layout and metric after Honorato-Mauer et al. 2025 figure 2A, "
+          "which plots the true-positive rate; panels and cohorts are this "
+          "study's.")
 
 
 if __name__ == "__main__":
