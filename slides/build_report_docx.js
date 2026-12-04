@@ -195,8 +195,7 @@ children.push(bullet([["Per ancestry: recall (= TPR), precision, F1 and balanced
 children.push(bullet([["Two inference frameworks, both reported: a block bootstrap and paired Wilcoxon over " +
   "the ~1,320 (chromosome × haplotype) blocks, and — so results are comparable with the previously " +
   "reported benchmark — the convention of Honorato-Mauer et al. 2025: one TPR per haplotype pooled " +
-  "across chromosomes, n = 60, Wilcoxon with Benjamini-Hochberg. Scored that way our baseline values " +
-  "reproduce their Table 1 within 0.007 on all six (Table S3)."]]));
+  "across chromosomes, n = 60, Wilcoxon with Benjamini-Hochberg."]]));
 
 // -------------------------------------------------------------- results
 children.push(h1("3. Results"));
@@ -384,12 +383,6 @@ children.push(bullet([
    "bounds — unimputed array and full whole-genome — and imputation should land between them, with the " +
    "imputation panel deciding where."],
 ]));
-children.push(bullet([
-  ["The data-handling result may be the most useful part for other groups. ", { b: true }],
-  ["A worked example of an upstream strand choice producing a plausible, publishable-looking and entirely " +
-   "artefactual reference-panel effect, caught only because the pipeline was rebuilt and rerun."],
-]));
-
 children.push(new Paragraph({ children: [new PageBreak()] }));
 
 // ------------------------------------------------------- what is open
@@ -446,41 +439,58 @@ children.push(bullet([
   ["The same five metrics for all three ancestries in every arm, on the homogeneous panel. " +
    "(publication_table_ancestry)"]]));
 children.push(bullet([
-  ["Table S3 \u2014 accuracy in the previously reported convention. ", { b: true }],
-  ["TPR per haplotype with intervals, beside the ranges published by Honorato-Mauer et al. 2025. Included " +
-   "to show the pipeline is calibrated against the existing benchmark: our baseline values match their " +
-   "Table 1 within 0.007 on all six, standard deviations included. (publication_table_tpr)"]]));
-children.push(bullet([
-  ["Table S4 \u2014 every panel comparison on that convention, ", { b: true }],
+  ["Table S3 \u2014 every panel comparison on that convention, ", { b: true }],
   ["and the improvement subset summarised in \u00a73.2. (honorato_mauer_panel_tests, honorato_mauer_improvement)"]]));
 children.push(bullet([
-  ["Table S5 \u2014 full per-arm metrics with bootstrap intervals, ", { b: true }],
+  ["Table S4 \u2014 full per-arm metrics with bootstrap intervals, ", { b: true }],
   ["including the per-chromosome breakdown. (publication_table_full, publication_table_overall, " +
    "accuracy_per_chr)"]]));
 children.push(bullet([
   ["Figure S1 \u2014 panel ranking by F1, ", { b: true }],
   ["showing the ranking in Figure 1 does not depend on the summary metric. (fig_panel_f1)"]]));
-children.push(bullet([
-  ["Figure S2 and note \u2014 the August 2026 pilot against this rerun. ", { b: true }],
-  ["The pilot reached the opposite conclusion for the Brazilian-like cohort, because the Mexican Biobank " +
-   "liftover then used a recipe that discards A/T and C/G variants: on chromosome 22 that removed 22,927 " +
-   "records, 22,860 of them carrying a non-reference Mexican Biobank genotype, which the merge then filled " +
-   "as homozygous reference. The rebuilt panel keeps those sites and an allele-frequency check confirms " +
-   "they behave like any others (correlation 0.9162 against 0.9170). Kept as a methods note because it is " +
-   "a worked example of an upstream choice producing a plausible but artefactual panel effect. " +
-   "(fig_aug_vs_rerun, archive_aug2026/)"]]));
-children.push(p("", { after: 120 }));
-children.push(rich([
-  ["Checking any number in this report. ", { b: true }],
-  ["python3 scripts/verify-report-numbers.py recomputes 43 of the figures below from the raw per-haplotype " +
-   "counts in results/accuracy_long/ \u2014 not from the tables that produced them \u2014 and prints the claim, the " +
-   "source file and PASS or FAIL for each. All 43 pass. results/README.md says which file answers which " +
-   "kind of question."],
-], { after: 120 }));
 children.push(p(
   "All tables, figures and the code that produces them are on branch claude/setup-shapeit5-conda-xlcdl: " +
   "results/tables/ for the data, slides/ for the figures, and slides/figure_captions.md for the full " +
   "captions and caveats."));
+
+// ------------------------------------------------- internal, not for the paper
+children.push(h1("Appendix \u2014 internal pipeline checks"));
+children.push(rich([
+  ["None of this belongs in the paper. ", { b: true }],
+  ["It is the evidence that the pipeline behaves, kept with the write-up so the results above can be " +
+   "trusted without rerunning anything. Each item is a check on the machinery, not a finding about " +
+   "local ancestry inference."],
+], { after: 160 }));
+
+children.push(h2("A1. Agreement with the previously reported benchmark"));
+children.push(bullet([["Scored in the convention of Honorato-Mauer et al. 2025 \u2014 one TPR per haplotype " +
+  "pooled across chromosomes, n = 60 \u2014 on their model (15/60/25, 12 generations, all autosomes) and their " +
+  "baseline panel, our values match their Table 1 within 0.007 on all six, standard deviations included: " +
+  "Indigenous American 0.9415 (0.031) against 0.935 (0.025) at whole-genome density, European 0.9854 " +
+  "against 0.983, African 0.9876 against 0.989."]]));
+children.push(bullet([["A different panel build, phasing run and pipeline reaching the same numbers. " +
+  "(publication_table_tpr, honorato_mauer_tpr.tsv)"]]));
+
+children.push(h2("A2. Why the August 2026 pilot reached the opposite conclusion"));
+children.push(bullet([["The pilot found that adding Mexican Biobank genomes to the Brazilian-like cohort's " +
+  "reference cost accuracy. It does not, and the cause was upstream of the panel comparison entirely."]]));
+children.push(bullet([["The Mexican Biobank liftover then ran bcftools +fixref -m flip -d, which discards " +
+  "A/T and C/G variants \u2014 the array recipe applied to forward-strand whole-genome calls. On chromosome 22 " +
+  "that removed 22,927 records, 22,860 of them (99.7%) carrying a non-reference Mexican Biobank genotype, " +
+  "which the merge then filled as homozygous reference."]]));
+children.push(bullet([["Those distorted reference haplotypes only hurt a cohort that does not share the " +
+  "distortion, which is why the Mexican-like ranking never moved and the Brazilian-like one reversed."]]));
+children.push(bullet([["The rebuilt panel keeps those sites, and they behave like any others: Mexican " +
+  "Biobank allele frequencies against the other 395 Indigenous American genomes correlate 0.9162 across " +
+  "9,212 palindromic sites and 0.9170 across 55,641 others. Nothing needs rerunning and the sites stay. " +
+  "(fig_aug_vs_rerun, archive_aug2026/, scripts/fixref-palindromic-test.sh, " +
+  "scripts/palindromic-af-check.sh)"]]));
+
+children.push(h2("A3. Checking the numbers in this report"));
+children.push(bullet([["python3 scripts/verify-report-numbers.py recomputes 43 of the headline numbers from " +
+  "the raw per-haplotype counts in results/accuracy_long/ \u2014 not from the tables that produced them \u2014 and " +
+  "prints the claim, the source file and PASS or FAIL for each. All 43 pass; it exits non-zero on any " +
+  "failure. results/README.md maps questions to files."]]));
 
 // ------------------------------------------------------------- document
 const doc = new Document({
