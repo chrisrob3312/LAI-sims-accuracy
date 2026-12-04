@@ -201,11 +201,13 @@ children.push(bullet([["Two inference frameworks, both reported: a block bootstr
 children.push(h1("3. Results"));
 
 children.push(h2("3.1 Composition beats size"));
-children.push(...img("slides/figures/fig_composition_vs_size.png", 435,
-  "Figure 1. Indigenous American balanced accuracy against panel size (left) and against the number of " +
-  "Indigenous American populations the panel represents (right), for both cohorts and both densities. " +
-  "Size explains nothing; representation does. The right-hand axis counts populations of the TARGET " +
-  "ancestry, so PEL + EAS sits at 1 — its other 501 genomes are East Asian."));
+children.push(...img("slides/figures/fig_composition_vs_size.png", 250,
+  "Figure 1. Indigenous American balanced accuracy by reference panel, ordered by how many Indigenous " +
+  "American populations each represents, fewest at the top. Accuracy rises down the rows; the genome " +
+  "count beside it does not. The two single-population panels differ seven-fold in size and the larger " +
+  "is the worse of the two; the size-controlled pair — 86 genomes from one population against 88 from " +
+  "eighteen — sits at opposite ends. Populations are counted for the target ancestry only, so PEL + EAS " +
+  "is at 1: its other 501 genomes are East Asian."));
 children.push(...img("slides/figures/fig_panel_balacc.png", 250,
   "Figure 2. The same data panel by panel. One group per panel, one bar per caller × density, one " +
   "subplot per cohort. The rule separates panels that keep the HGDP genomes from those that replace " +

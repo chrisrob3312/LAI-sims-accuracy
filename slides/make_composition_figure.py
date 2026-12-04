@@ -169,54 +169,93 @@ def main():
     print(f"\nwrote {OUT_T / 'panel_composition.tsv'}")
 
     # ------------------------------------------------------------ figure
-    fig, axes = plt.subplots(2, 2, figsize=(11.5, 8.0), sharey="row")
-    for row, dens in enumerate(("WGS", "array")):
-        for col, (xkey, xlabel) in enumerate(
-                (("n", "genomes in the Indigenous American component"),
-                 ("n_pops", "distinct Indigenous American populations"))):
-            ax = axes[row][col]
-            for cohort in ("Brazilian-like", "Mexican-like"):
-                xs, ys, labels = [], [], []
-                for p in ORDER:
-                    v = data.get((dens, cohort, p))
-                    if v is None:
-                        continue
-                    xs.append(comp[p][xkey]); ys.append(v); labels.append(SHORT[p])
-                ax.scatter(xs, ys, s=70, color=COHORT_COLOUR[cohort],
-                           edgecolor="white", linewidth=1, zorder=3,
-                           label=f"{cohort} ({'15' if cohort[0] == 'B' else '50'}% NAT)")
-                if cohort == "Brazilian-like":
-                    for x, y, lab in zip(xs, ys, labels):
-                        if lab not in ("HGDP", "PEL only", "Homogeneous", "PEL+EAS"):
-                            continue   # the two MXB points sit on top of each other
-                        ax.annotate(lab, (x, y), textcoords="offset points",
-                                    xytext=(7, -3), fontsize=8, color="#555")
-            ax.set_xlabel(xlabel, fontsize=9.5, color="#333")
-            if col == 0:
-                ax.set_ylabel(f"Indigenous American\nbalanced accuracy ({dens})",
-                              fontsize=10, color="#333")
-            ax.spines[["top", "right"]].set_visible(False)
-            ax.grid(axis="y", color="#DDD", linewidth=0.6)
-            ax.set_axisbelow(True)
-            ax.tick_params(labelsize=9, colors="#333")
-    axes[0][1].legend(frameon=False, fontsize=9, loc="lower right")
+    # Ordered by populations represented, fewest at the top. Two things then
+    # read off the same picture: the accuracy dots descend in step with the
+    # ordering, and the "genomes" column beside them does not. A scatter of
+    # accuracy against size said the same thing but asked the reader to see a
+    # null, which no scatter does well.
+    # Ties on populations break by size DESCENDING, which puts the two
+    # single-population panels in the order 587 then 86: the larger of the
+    # two is the worse of the two, which is the sharpest form of the claim.
+    order = sorted(ORDER, key=lambda p: (comp[p]["n_pops"], -comp[p]["n"]))
+    ypos = {p: i for i, p in enumerate(order)}
 
-    fig.suptitle("Accuracy tracks how many populations a panel represents, not how big it is",
+    fig, axes = plt.subplots(1, 2, figsize=(12.5, 5.0), sharex=False)
+    lo = min(v for v in data.values()) - 0.0015
+    hi = max(v for v in data.values()) + 0.0015
+    for ax, cohort in zip(axes, ("Brazilian-like", "Mexican-like")):
+        for p in order:
+            y = ypos[p]
+            pts = [(data.get((d, cohort, p)), d) for d in ("WGS", "array")]
+            pts = [(v, d) for v, d in pts if v is not None]
+            if not pts:
+                ax.text(lo + (hi - lo) * 0.02, y, "not run", va="center",
+                        fontsize=8.5, color="#AAA", style="italic")
+                continue
+            xs = [v for v, _ in pts]
+            ax.plot([lo, max(xs)], [y, y], color="#E3E8EC", linewidth=1.4,
+                    zorder=1, solid_capstyle="round")
+            for v, d in pts:
+                filled = (d == "WGS")
+                ax.scatter([v], [y], s=85, zorder=3,
+                           color=COHORT_COLOUR[cohort] if filled else "white",
+                           edgecolor=COHORT_COLOUR[cohort], linewidth=1.8)
+        ax.set_yticks(range(len(order)))
+        ax.set_yticklabels([SHORT[p] for p in order], fontsize=10)
+        ax.set_ylim(-0.7, len(order) - 0.3)
+        ax.set_xlim(lo, hi)
+        ax.invert_yaxis()
+        ax.set_xlabel("Indigenous American balanced accuracy", fontsize=10, color="#333")
+        ax.set_title(f"{cohort} cohort\n{'15' if cohort[0] == 'B' else '50'}% Indigenous American",
+                     fontsize=11.5, color=COHORT_COLOUR[cohort], fontweight="bold", pad=10)
+        ax.spines[["top", "right", "left"]].set_visible(False)
+        ax.grid(axis="x", color="#EEE", linewidth=0.6)
+        ax.set_axisbelow(True)
+        ax.tick_params(labelsize=9, colors="#333", length=0)
+
+    # Two numeric columns to the left of the first panel. The size-controlled
+    # pair is marked by colouring its genome counts rather than by a bracket:
+    # PEL only is the top row and Homogeneous the bottom one, so a bracket
+    # spanning them crosses every other row and lands its label on top of them.
+    PAIR = {"NAT_PEL", "NAT_HOMOG"}
+    a = axes[0]
+    X_GEN, X_POP = -0.60, -0.34
+    for p in order:
+        c = comp[p]
+        hot = p in PAIR
+        a.text(X_GEN, ypos[p], f"{c['n']}", transform=a.get_yaxis_transform(),
+               ha="right", va="center", fontsize=10,
+               color="#B34A17" if hot else "#333", fontweight="bold" if hot else "normal")
+        a.text(X_POP, ypos[p], f"{c['n_pops']}", transform=a.get_yaxis_transform(),
+               ha="right", va="center", fontsize=10,
+               color="#B34A17" if hot else NAVY, fontweight="bold")
+    a.text(X_GEN, -0.95, "genomes", transform=a.get_yaxis_transform(),
+           ha="right", va="center", fontsize=9, color="#777", style="italic")
+    a.text(X_POP, -0.95, "populations", transform=a.get_yaxis_transform(),
+           ha="right", va="center", fontsize=9, color=NAVY, style="italic")
+    a.text(X_GEN, len(order) - 0.02,
+           "86 and 88 genomes: the same size,\n1 population against 18",
+           transform=a.get_yaxis_transform(), ha="left", va="top",
+           fontsize=8.5, color="#B34A17", fontweight="bold")
+
+    key = [plt.Line2D([], [], marker="o", linestyle="none", markersize=9,
+                      markerfacecolor="#555", markeredgecolor="#555", label="whole genome"),
+           plt.Line2D([], [], marker="o", linestyle="none", markersize=9,
+                      markerfacecolor="white", markeredgecolor="#555",
+                      markeredgewidth=1.8, label="GSA array")]
+    fig.legend(handles=key, loc="upper center", ncol=2, frameon=False,
+               fontsize=9.5, bbox_to_anchor=(0.5, 0.945), columnspacing=2.4)
+    fig.suptitle("Accuracy follows the number of populations a panel represents, not its size",
                  fontsize=13.5, color=NAVY, fontweight="bold", y=0.985)
-    worst = comp["NAT_PEL_EAS"]
-    assert worst["n_pops"] == 1, "PEL+EAS should count one Indigenous American population"
-    fig.text(0.5, 0.005,
-             "RFMix. LEFT: no relationship with size \u2014 the 587-genome panel is the worst of the six, and the "
-             "31-genome panel beats the 86-genome one.\n"
-             "RIGHT: accuracy rises with the number of populations represented. The size-controlled comparison "
-             "is the homogeneous panel (88 genomes,\n"
-             "18 populations) against PEL only (86 genomes, 1 population). The x axis counts populations OF THE "
-             "TARGET ANCESTRY, so PEL+EAS sits at 1:\n"
-             "its other 501 genomes are East Asian. Populations are counted from the reference lists against the "
-             "repository's manifests; 11\u201315 identifiers\n"
-             "per panel appear in none of them, and are counted in n but not in the population tally.",
+    fig.text(0.5, 0.012,
+             "RFMix. Panels ordered by Indigenous American populations represented, fewest at the top. Accuracy "
+             "rises down the rows; the genome count beside it does not \u2014 the two panels with one\n"
+             "population differ seven-fold in size and the larger is the worse of the two.\n"
+             "Populations are counted for the TARGET ancestry only, so PEL + EAS sits at 1 \u2014 its other 501 "
+             "genomes are East Asian. 11\u201315 identifiers per panel are in none of the\nrepository's manifests; "
+             "they are counted in genomes but not in populations.",
              ha="center", fontsize=8, color="#555", style="italic")
-    fig.tight_layout(rect=(0, 0.085, 1, 0.955))
+    fig.tight_layout(rect=(0.18, 0.095, 0.995, 0.895))
     for ext in ("png", "svg"):
         out = OUT_F / f"fig_composition_vs_size.{ext}"
         fig.savefig(out, dpi=200)
