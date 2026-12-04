@@ -14,9 +14,11 @@ East Asian) -- sit in a lower block as the larger-but-narrower contrast.
 Three columns, rows shared:
 
   composition      what the panel is made of: its Indigenous American
-                   reference component as 100% of itself, split into source
-                   populations and coloured by provenance. Hairlines separate
-                   populations, so visible divisions = distinct sources.
+                   reference component as 100% of itself, split into
+                   populations and coloured by GEOGRAPHIC REGION, north to
+                   south, with shades separating the populations inside a
+                   region. A thin strip beneath gives the archive that
+                   sequenced the genomes.
   Brazilian-like   change in Indigenous American true-positive rate against
   Mexican-like     the HGDP panel, one subplot per cohort, two bars per row
                    (whole-genome and array), with a 95% bootstrap interval on
@@ -47,10 +49,27 @@ near 1 for the panel the donors came from and 0 for any panel excluding them,
 and within the HGDP family it runs backwards against accuracy. What is
 plotted is descriptive composition, which needs no such assumption.
 
+Colouring by region rather than by archive matters for reading the bar.
+HGDP "Maya" and MXB "Maya" are one population sequenced by two projects; two
+earlier versions of this figure drew them in different colours, which made a
+panel look more varied than it is. Regions come from
+reference_ids/population_regions.tsv, which records every assignment and
+flags the judgement calls (PEL and MXL are cohort samples, not community
+samples). They are geographic and linguistic groupings, not measured genetic
+affinity -- no clustering was run to produce them.
+
+The archive strip answers a question the old figure could not: which genomes
+came from where. SGDP turns out to supply most of the homogeneity panel's
+Oaxacan diversity (Mixe, Zapotec, Mixtec) and all of its Quechua and Chane,
+and four SGDP genomes (LP6005441-DNA_*, Simons sequencing of Pima,
+Colombian, Karitiana and Surui individuals) sit in even the HGDP-only panel.
+
 Composition is counted from the reference ID lists in reference_ids/ against
 five manifests. Every sample in every panel resolves except nine East Asian
 identifiers in the PEL+EAS list, which are counted in n and in the East Asian
 block but not attributed to a named population; the shortfall is printed.
+Per-population counts, with region and archive, go to
+results/tables/panel_composition_populations.tsv.
 
 Writes slides/figures/fig_composition_vs_size.{png,svg} and
 results/tables/panel_composition.tsv. Needs matplotlib; run off the cluster.
@@ -72,23 +91,41 @@ OUT_T = REPO / "results" / "tables"; OUT_T.mkdir(parents=True, exist_ok=True)
 NAVY, TEAL, ORANGE = "#0E2841", "#156082", "#E97132"
 COHORT_COLOUR = {"Brazilian-like": ORANGE, "Mexican-like": TEAL}
 
-# Source-dataset colours. These encode PROVENANCE, not ancestry: every
-# non-grey segment is Indigenous American, drawn from one of three datasets.
-# An earlier version used three tints of the deck's AMR plum, which was too
-# subtle to read -- the three sources were hard to tell apart in the bar.
-# They are now separated by hue instead. The three come from the deck, and
-# deliberately from the ancestries this figure does NOT show (EUR forest, SAS
-# cyan), so nothing collides with the cohort orange and teal used in the
-# subplots beside them. East Asian is grey because it is the one block that
-# is not the ancestry being inferred.
-EAS_LABEL = "East Asian (not Indigenous American)"
-SRC_COLOUR = {
-    "HGDP": "#A02B93",
-    "MXB": "#196B24",
-    "1KG AMR": "#0F9ED5",
-    EAS_LABEL: "#AEB6BD",
+# Colour follows the population's GEOGRAPHIC REGION, not the dataset that
+# supplied it. Two earlier versions coloured by dataset -- first as three
+# tints of the deck's AMR plum, then as three hues -- and both split the same
+# people apart: HGDP "Maya" and MXB "Maya" are one population sequenced by two
+# projects and were drawn in two colours. Regions come from
+# reference_ids/population_regions.tsv, which records the groupings and flags
+# the judgement calls; they are geographic and linguistic, not measured
+# genetic affinity.
+#
+# Seven Indigenous American regions need seven well-separated hues, which the
+# deck's six-colour palette cannot supply, so regions use Paul Tol's
+# colourblind-safe qualitative set. The deck's colours still carry cohort and
+# ancestry everywhere else in the figure, including the subplots beside this
+# one; nothing here reuses the cohort orange or teal. East Asia stays grey,
+# the one block that is not the ancestry being inferred.
+EAS_REGION = "East Asia"
+REGION_COLOUR = {
+    "Northern & western Mexico": "#CC6677",
+    "Central Mexico":            "#882255",
+    "Oaxaca (southern Mexico)":  "#AA4499",
+    "Maya (southeastern Mexico)": "#117733",
+    "Northern South America":    "#DDCC77",
+    "Andes":                     "#332288",
+    "Lowland South America":     "#44AA99",
+    EAS_REGION:                  "#AEB6BD",
 }
-SRC_ORDER = ["HGDP", "MXB", "1KG AMR", EAS_LABEL]
+
+# The dataset each sample actually came from, drawn as a thin strip under the
+# composition bar. Kept deliberately desaturated so it reads as secondary.
+# This is what tells you the homogeneity panel carries SGDP genomes -- the
+# previous figure folded them silently into HGDP by matching population name.
+DATASETS = ["HGDP", "SGDP", "MXB", "1KG", "unknown"]
+DATASET_COLOUR = {"HGDP": "#44566B", "SGDP": "#B5A06B",
+                  "MXB": "#7D6B8F", "1KG": "#6B8F7D",
+                  "unknown": "#D8DDE1"}
 
 PANEL_LISTS = {
     "NAT_HGDP": ["amr_rfmix.txt"],
@@ -104,11 +141,65 @@ SHORT = {"NAT_HGDP": "HGDP", "NAT_HGDPMXB": "+25 MXB",
 BASELINE = "NAT_HGDP"
 
 EAS_POPS = {"CHB", "JPT", "KHV", "CHS", "CDX"}
-# 1KG admixed-American cohort labels. In the homogeneous panel these are
-# individuals that passed the Q >= 0.95 Indigenous American filter, so they
-# belong in the Indigenous American component; the filter, not the label, is
-# what puts them there.
-KG_AMR_POPS = {"PEL", "MXL", "CLM", "PUR"}
+
+
+def region_map():
+    """population -> (region, region_order), from population_regions.tsv."""
+    out = {}
+    with open(REFS / "population_regions.tsv") as fh:
+        for line in fh:
+            if line.startswith("#") or not line.strip():
+                continue
+            f = line.rstrip("\n").split("\t")
+            if f[0] == "population":
+                continue
+            out[f[0]] = (f[1], int(f[2]))
+    return out
+
+
+def dataset_map():
+    """sample identifier -> HGDP / 1KG / MXB / SGDP.
+
+    Manifest cohort first, because it is authoritative. The SGDP manifest
+    supplies its own samples and, separately, aliases HGDP identifiers for
+    individuals both projects sequenced -- those stay HGDP, since the panel
+    lists carry the HGDP identifier. Anything the manifests miss falls back on
+    the identifier's own form, which is unambiguous for all three archives.
+    """
+    ds = {}
+    for fn in ("lai_ref_panel_samples.tsv", "homog_panel_manifest.tsv"):
+        for r in csv.DictReader(open(REFS / fn), delimiter="\t"):
+            ds.setdefault(r["sample"], r["cohort"])
+    for r in csv.DictReader(open(REFS / "sgdp_manifest.tsv"), delimiter="\t"):
+        ds.setdefault(r["sample"], "SGDP")
+    return ds
+
+
+def dataset_of(sid, ds):
+    """Which archive sequenced this genome.
+
+    Identifier form is unambiguous for all four archives, so the fallback is
+    a lookup, not a guess -- and it ends in "unknown" rather than defaulting
+    to a real archive. An earlier version defaulted to MXB, which quietly
+    reported four MXB genomes in the HGDP-only panel. Those four are
+    LP6005441-DNA_* -- Simons library identifiers for Pima, Colombian,
+    Karitiana and Surui individuals, i.e. SGDP sequencing of people from HGDP
+    populations. They are counted as SGDP here, because that is who sequenced
+    them, and they are not in sgdp_manifest.tsv, which covers only the
+    S_/B_*.DG releases.
+    """
+    got = ds.get(sid)
+    if got in ("HGDP", "1KG", "MXB", "SGDP"):
+        return got
+    if sid.startswith("HGDP"):
+        return "HGDP"
+    if sid.startswith("MXB"):
+        return "MXB"
+    if sid.startswith("LP600") or sid.endswith(".DG") or sid.startswith(("S_", "B_")):
+        return "SGDP"
+    if sid.startswith(("HG", "NA")):
+        return "1KG"
+    return "unknown"
 
 
 def population_map():
@@ -133,50 +224,74 @@ def population_map():
     return pop
 
 
-def source_of(popname):
-    if popname in EAS_POPS:
-        return EAS_LABEL
-    if popname.startswith("MXB:"):
-        return "MXB"
-    if popname in KG_AMR_POPS:
-        return "1KG AMR"
-    return "HGDP"
+def _shade(hexcolour, step, n_steps):
+    """Lighten a region's hue by its population's rank within that region.
+
+    The darkest step is the hue itself and belongs to the region's largest
+    population, so a bar reads as "one region, this many populations inside
+    it" rather than as a row of unrelated colours.
+    """
+    if n_steps <= 1:
+        return hexcolour
+    frac = 0.52 * step / (n_steps - 1)
+    r, g, b = (int(hexcolour[i:i + 2], 16) for i in (1, 3, 5))
+    mix = lambda c: int(round(c + (255 - c) * frac))
+    return f"#{mix(r):02X}{mix(g):02X}{mix(b):02X}"
 
 
 def _hill(segs):
     """Effective number of populations, exp(Shannon entropy)."""
-    tot = sum(c for _, c, _ in segs)
+    tot = sum(s["n"] for s in segs)
     if not tot:
         return 0.0
-    return math.exp(-sum((c / tot) * math.log(c / tot)
-                         for _, c, _ in segs if c))
+    return math.exp(-sum((s["n"] / tot) * math.log(s["n"] / tot)
+                         for s in segs if s["n"]))
 
 
-def composition(pop):
-    """panel -> {n, segments, n_pops, n_indig, n_unlabelled, eff_pops}."""
+def composition(pop, regions, ds):
+    """panel -> {n, segments, n_pops, n_indig, n_unlabelled, eff_pops, datasets}.
+
+    A segment is one population: its name, count, region, colour and the
+    datasets that supplied it.
+    """
     out = {}
     for panel, files in PANEL_LISTS.items():
         ids = sorted({ln.strip() for fn in files
                       for ln in open(REFS / fn) if ln.strip()})
-        counts, unl = {}, 0
+        counts, srcs, dtally, unl = {}, {}, {}, 0
         for sid in ids:
+            dtally[dataset_of(sid, ds)] = dtally.get(dataset_of(sid, ds), 0) + 1
             p = pop.get(sid)
             if p is None:
                 unl += 1
-                continue
+                p = "unlabelled"
             counts[p] = counts.get(p, 0) + 1
-        segs = [(p, c, source_of(p)) for p, c in counts.items()]
-        # The unlabelled identifiers in this repo are all 1KG East Asian
-        # sample IDs from the PEL+EAS list. Bank them in the East Asian block
-        # so the bar still sums to n, and report the count rather than
-        # dropping them silently.
-        if unl:
-            segs.append(("unlabelled", unl, EAS_LABEL))
-        segs.sort(key=lambda s: (SRC_ORDER.index(s[2]), -s[1], s[0]))
-        indig = [s for s in segs if s[2] != EAS_LABEL]
+            srcs.setdefault(p, {})
+            srcs[p][dataset_of(sid, ds)] = srcs[p].get(dataset_of(sid, ds), 0) + 1
+
+        segs = []
+        for p, c in counts.items():
+            reg, order = regions.get(p, (EAS_REGION, 9) if p in EAS_POPS
+                                      else ("Unassigned", 8))
+            segs.append({"pop": p, "n": c, "region": reg, "order": order,
+                         "datasets": srcs[p]})
+        # north to south, then largest population first inside each region
+        segs.sort(key=lambda s: (s["order"], -s["n"], s["pop"]))
+        # shade by rank within the region
+        per_region = {}
+        for s in segs:
+            per_region.setdefault(s["region"], []).append(s)
+        for reg, members in per_region.items():
+            base = REGION_COLOUR.get(reg, "#9AA3AB")
+            for k, s in enumerate(members):
+                s["colour"] = _shade(base, k, len(members))
+
+        indig = [s for s in segs if s["region"] != EAS_REGION]
         out[panel] = {"n": len(ids), "segments": segs,
                       "n_pops": len(indig),
-                      "n_indig": sum(c for _, c, _ in indig),
+                      "n_regions": len({s["region"] for s in indig}),
+                      "datasets": dtally,
+                      "n_indig": sum(s["n"] for s in indig),
                       "n_unlabelled": unl, "eff_pops": _hill(indig)}
     return out
 
@@ -226,18 +341,32 @@ def _draw_block(axC, axes, d, comp, panels, show_x, star_everywhere=True):
     ys = list(range(len(panels)))[::-1]
 
     for yi, panel in zip(ys, panels):
-        tot, left = comp[panel]["n"], 0.0
-        for _, cnt, src in comp[panel]["segments"]:
-            w = 100.0 * cnt / tot
-            axC.barh(yi, w, left=left, height=0.6, color=SRC_COLOUR[src],
+        tot = comp[panel]["n"]
+        left = 0.0
+        for s in comp[panel]["segments"]:
+            w = 100.0 * s["n"] / tot
+            axC.barh(yi + 0.10, w, left=left, height=0.50, color=s["colour"],
                      edgecolor="white", linewidth=0.9)
+            left += w
+        # provenance strip: which archive actually supplied the genomes
+        left = 0.0
+        for dname in DATASETS:
+            c = comp[panel]["datasets"].get(dname, 0)
+            if not c:
+                continue
+            w = 100.0 * c / tot
+            axC.barh(yi - 0.26, w, left=left, height=0.14,
+                     color=DATASET_COLOUR[dname], edgecolor="white",
+                     linewidth=0.7)
             left += w
     axC.set_xlim(0, 100)
     axC.set_yticks(ys)
     axC.set_yticklabels(
         [f"{SHORT[p]}\n$\\bf{{n={comp[p]['n']}}}$ · {comp[p]['n_pops']} "
-         f"pop{'' if comp[p]['n_pops'] == 1 else 's'}" for p in panels],
-        fontsize=9.5, color=NAVY, linespacing=1.5)
+         f"pop{'' if comp[p]['n_pops'] == 1 else 's'}"
+         f"\n{comp[p]['n_regions']} region"
+         f"{'' if comp[p]['n_regions'] == 1 else 's'}" for p in panels],
+        fontsize=9, color=NAVY, linespacing=1.45)
 
     x_lo, x_hi, pad = _xrange(d, panels)
     bh = 0.62 / len(DENS)
@@ -291,11 +420,11 @@ def _draw_block(axC, axes, d, comp, panels, show_x, star_everywhere=True):
 
 def build(comp, ours, theirs, outstem):
     d = deltas()
-    fig = plt.figure(figsize=(15.0, 10.2))
+    fig = plt.figure(figsize=(15.0, 11.6))
     gs = fig.add_gridspec(
         2, 3, height_ratios=[len(ours), len(theirs)],
         width_ratios=[1.12, 1.0, 1.0], hspace=0.30, wspace=0.075,
-        left=0.165, right=0.975, top=0.805, bottom=0.135)
+        left=0.175, right=0.975, top=0.825, bottom=0.215)
     top = [fig.add_subplot(gs[0, j]) for j in range(3)]
     bot = [fig.add_subplot(gs[1, j]) for j in range(3)]
 
@@ -333,14 +462,35 @@ def build(comp, ours, theirs, outstem):
         ax.set_xlabel("note the scale: the block below is ~4x wider",
                       fontsize=8, color="#97A0A8", style="italic", labelpad=2)
 
-    handles = [Patch(facecolor=SRC_COLOUR[s], edgecolor="white", label=s)
-               for s in SRC_ORDER]
-    handles += [Patch(facecolor=_tint(COHORT_COLOUR[c], 0.0 if k == 0 else 0.5),
-                      edgecolor="none", label=f"{c}, {lab}")
-                for c in COHORTS for k, (_, lab) in enumerate(DENS)]
-    fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False,
-               fontsize=8.8, bbox_to_anchor=(0.5, 0.002), handlelength=1.5,
-               columnspacing=1.6)
+    # Three legends, each under the column it explains, rather than one
+    # seventeen-entry block that collides with the axis labels.
+    def _leg(handles, x, y, ncol, title):
+        lg = fig.legend(handles=handles, loc="lower center", ncol=ncol,
+                        frameon=False, fontsize=8.3,
+                        bbox_to_anchor=(x, y), handlelength=1.4,
+                        columnspacing=1.3, labelspacing=0.5, handletextpad=0.6)
+        lg.set_title(title, prop={"size": 8.4, "style": "italic"})
+        lg.get_title().set_color("#55606B")
+        fig.add_artist(lg)
+        return lg
+
+    present_regions = [r for r in REGION_COLOUR
+                       if any(s["region"] == r for p in comp.values()
+                              for s in p["segments"])]
+    present_ds = [d for d in DATASETS
+                  if any(p["datasets"].get(d) for p in comp.values())]
+
+    _leg([Patch(facecolor=REGION_COLOUR[r], edgecolor="white", label=r)
+          for r in present_regions], 0.30, 0.072, 3,
+         "region of origin — shades separate populations within a region")
+    _leg([Patch(facecolor=DATASET_COLOUR[d], edgecolor="white",
+                label=d) for d in present_ds], 0.30, 0.012,
+         len(present_ds),
+         "lower strip: archive that sequenced the genomes")
+    _leg([Patch(facecolor=_tint(COHORT_COLOUR[c], 0.0 if k == 0 else 0.5),
+                edgecolor="none", label=f"{c}, {lab}")
+          for c in COHORTS for k, (_, lab) in enumerate(DENS)],
+         0.74, 0.012, 2, "cohort and marker density")
 
     fig.suptitle("The Indigenous American genomes we add improve inference in "
                  "both cohorts; a bigger single-population panel does not",
@@ -353,19 +503,44 @@ def build(comp, ours, theirs, outstem):
 
 
 def write_table(comp, order):
+    """Two tables: one row per panel, and one row per panel x population.
+
+    The per-population table is what makes the figure auditable -- it carries
+    the region each population was assigned to and the archive each of its
+    genomes came from, so a disputed grouping can be checked against
+    reference_ids/population_regions.tsv rather than inferred from a colour.
+    """
     path = OUT_T / "panel_composition.tsv"
     with open(path, "w", newline="") as fh:
         w = csv.writer(fh, delimiter="\t")
         w.writerow(["panel", "label", "n_samples", "n_indigenous_american",
-                    "n_east_asian", "n_populations", "effective_n_populations",
-                    "n_unlabelled", "composition"])
+                    "n_east_asian", "n_populations", "n_regions",
+                    "effective_n_populations", "n_unlabelled",
+                    "by_dataset", "composition"])
         for p in order:
             c = comp[p]
             w.writerow([p, SHORT[p], c["n"], c["n_indig"],
-                        c["n"] - c["n_indig"], c["n_pops"],
+                        c["n"] - c["n_indig"], c["n_pops"], c["n_regions"],
                         f"{c['eff_pops']:.2f}", c["n_unlabelled"],
-                        "; ".join(f"{nm} {cnt}"
-                                  for nm, cnt, _ in c["segments"])])
+                        "; ".join(f"{d} {n}" for d, n in sorted(
+                            c["datasets"].items(), key=lambda x: -x[1])),
+                        "; ".join(f"{s['pop']} {s['n']}"
+                                  for s in c["segments"])])
+    print(f"  wrote {path.relative_to(REPO)}")
+
+    path = OUT_T / "panel_composition_populations.tsv"
+    with open(path, "w", newline="") as fh:
+        w = csv.writer(fh, delimiter="\t")
+        w.writerow(["panel", "label", "region", "population", "n_samples",
+                    "pct_of_panel", "datasets"])
+        for p in order:
+            c = comp[p]
+            for s in c["segments"]:
+                w.writerow([p, SHORT[p], s["region"], s["pop"], s["n"],
+                            f"{100.0 * s['n'] / c['n']:.1f}",
+                            "; ".join(f"{d} {n}" for d, n in
+                                      sorted(s["datasets"].items(),
+                                             key=lambda x: -x[1]))])
     print(f"  wrote {path.relative_to(REPO)}")
 
 
@@ -377,15 +552,25 @@ THEIRS = ["NAT_PEL", "NAT_PEL_EAS"]
 
 
 def main():
-    comp = composition(population_map())
+    regions = region_map()
+    comp = composition(population_map(), regions, dataset_map())
     order = OURS + THEIRS
+
+    unmapped = sorted({s["pop"] for c in comp.values() for s in c["segments"]
+                       if s["region"] == "Unassigned"})
+    if unmapped:
+        print("WARNING: no region for " + ", ".join(unmapped)
+              + " -- add them to reference_ids/population_regions.tsv")
 
     print("panel composition, counted from reference_ids/:")
     for p in order:
         c = comp[p]
         print(f"  {SHORT[p]:12} n={c['n']:4d}  Indigenous American="
               f"{c['n_indig']:4d}  populations={c['n_pops']:3d}  "
-              f"effective={c['eff_pops']:5.2f}  unlabelled={c['n_unlabelled']}")
+              f"regions={c['n_regions']:2d}  effective={c['eff_pops']:5.2f}")
+        print(f"               by archive: "
+              + ", ".join(f"{d} {n}" for d, n in
+                          sorted(c["datasets"].items(), key=lambda x: -x[1])))
     print(f"  unlabelled identifiers across all panels: "
           f"{sum(c['n_unlabelled'] for c in comp.values())} "
           f"(banked in the East Asian block)")

@@ -22,12 +22,31 @@ lower block the two from Honorato-Mauer et al. 2025, PEL only (86, a single
 population) and PEL + EAS (587, of which 501 genomes are East Asian).
 
 **Left column.** Each panel's Indigenous American reference component drawn
-as 100 % of its own samples and divided into source populations; hairlines
-separate populations, so the number of visible divisions is the number of
-distinct sources. Colour gives provenance — HGDP, MXB, 1000 Genomes
-admixed-American (individuals passing the Q ≥ 0.95 supervised-ADMIXTURE filter
-where the panel applies one), and East Asian in grey because it is not the
-ancestry being inferred. Row labels give total size *n* and population count.
+as 100 % of its own samples and divided into populations. **Colour is the
+population's geographic region**, ordered north to south, with shades
+separating the populations inside a region — so HGDP Maya, MXB Maya and MXB
+Tzotzil sit together in one hue rather than being split by which project
+sequenced them. East Asia is grey, the one block that is not the ancestry
+being inferred. The **thin strip beneath each bar** gives the archive the
+genomes came from (HGDP, SGDP, MXB, 1000 Genomes). Row labels give total size
+*n*, population count and region count.
+
+Regions come from `reference_ids/population_regions.tsv`, which records every
+assignment and flags the judgement calls. They are **geographic and linguistic
+groupings, not measured genetic affinity** — no clustering was run to produce
+them, and two entries deserve care: PEL and MXL are 1000 Genomes *cohort*
+samples (Peruvians in Lima, Mexican-ancestry individuals in Los Angeles), not
+community samples, and PEL is used unfiltered in the PEL-only and PEL + EAS
+panels but Q ≥ 0.95 filtered in the homogeneity panel, so the same label means
+different things in different rows.
+
+The archive strip answers what the earlier version hid. SGDP supplies most of
+the homogeneity panel's Oaxacan diversity — Mixe (3), Zapotec (2), Mixtec (1)
+— and all of its Quechua (3) and Chane (1); and four SGDP genomes
+(`LP6005441-DNA_*`, Simons sequencing of Pima, Colombian, Karitiana and Surui
+individuals) sit in even the HGDP-only panel, so no panel here is
+single-archive. Per-population counts with region and archive are in
+`results/tables/panel_composition_populations.tsv`.
 
 **Centre and right columns.** Change in Indigenous American true-positive rate
 against the HGDP panel, one subplot per simulated cohort, two bars per row for

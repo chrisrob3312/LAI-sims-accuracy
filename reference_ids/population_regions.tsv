@@ -1,0 +1,47 @@
+# population_regions.tsv -- geographic grouping for the reference-panel
+# composition figure (slides/make_composition_figure.py).
+#
+# WHY THIS FILE EXISTS. The figure used to colour panel composition by which
+# DATASET a sample came from, which split the same people apart: HGDP "Maya"
+# and MXB "Maya" are the same population sequenced by two projects, and were
+# drawn in two different colours. Colour now follows the population's
+# geographic origin, so related populations sit in one hue whatever cohort
+# supplied them, and shades within a hue separate the populations inside a
+# region.
+#
+# These are GEOGRAPHIC and linguistic groupings, not measured genetic
+# affinity. No clustering was run to produce them; they are a reading aid.
+# Anything marked in `note` is a judgement call worth checking.
+#
+# region_order runs roughly north to south, which is the order segments are
+# drawn in within a bar.
+#
+# Columns: population, region, region_order, note
+population	region	region_order	note
+Pima	Northern & western Mexico	1	Akimel O'odham / Pima Bajo, Sonora-Chihuahua
+MXB:Tarahumara	Northern & western Mexico	1	Raramuri, Chihuahua
+MXB:Huichol	Northern & western Mexico	1	Wixarika, Jalisco-Nayarit; west-central, grouped with the northwest as Uto-Aztecan
+MXB:Nahua	Central Mexico	2
+MXB:Totonac	Central Mexico	2	Veracruz-Puebla, east-central
+MXL	Central Mexico	2	JUDGEMENT CALL: 1KG Mexican-ancestry cohort from Los Angeles, not a community sample. Placed here because the Indigenous component of Mexican-American samples is predominantly central-western. Appears only in the homogeneity-filtered panel, where every sample passed Q >= 0.95.
+MXB:Zapotec/Mazatec	Oaxaca (southern Mexico)	3
+Zapotec	Oaxaca (southern Mexico)	3
+Mixtec	Oaxaca (southern Mexico)	3
+Mixe	Oaxaca (southern Mexico)	3	Mixe-Zoquean
+Maya	Maya (southeastern Mexico)	4	HGDP / SGDP Maya, Yucatan
+MXB:Maya	Maya (southeastern Mexico)	4
+Mayan	Maya (southeastern Mexico)	4	SGDP spelling of the same population
+MXB:Tzotzil	Maya (southeastern Mexico)	4	Chiapas, Mayan language family
+Colombian	Northern South America	5	HGDP Colombian
+Piapoco	Northern South America	5	Arawakan, Colombia-Venezuela
+Quechua	Andes	6
+PEL	Andes	6	JUDGEMENT CALL: 1KG Peruvian cohort from Lima, not a community sample. Its Indigenous component is predominantly Andean. NOTE that PEL is used UNFILTERED in the PEL-only and PEL+EAS panels and Q >= 0.95 filtered in the homogeneity panel -- the same label means different things there.
+Karitiana	Lowland South America	7	Rondonia, Brazil; Amazonia
+Surui	Lowland South America	7	Rondonia, Brazil; Amazonia
+Chane	Lowland South America	7	Argentina-Bolivia, Gran Chaco rather than Amazonia
+CHB	East Asia	9	not Indigenous American
+JPT	East Asia	9	not Indigenous American
+KHV	East Asia	9	not Indigenous American
+CHS	East Asia	9	not Indigenous American
+CDX	East Asia	9	not Indigenous American
+unlabelled	East Asia	9	identifiers in the PEL+EAS list that resolve to no named population; all are 1000 Genomes East Asian sample IDs
