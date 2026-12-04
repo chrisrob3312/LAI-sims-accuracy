@@ -39,6 +39,16 @@ OUTDIR         <- Sys.getenv("OUTDIR", file.path(PROJECT_ROOT, "04_accuracy"))
 # (accuracy_long.tsv) still stay under OUTDIR only.
 BASELINE_PANEL <- Sys.getenv("BASELINE_PANEL", "NAT_HGDP")
 
+# Optional: score only the positions in a fixed per-combo site list, so two
+# callers whose marker sets differ can be compared like for like. RFMix is
+# scored on the same sites whatever panel it is given; FLARE is not, because
+# min-mac=50 admits more reference markers from a larger panel -- FLARE sees
+# 15-23% of RFMix's whole-genome calls and steadily more as the panel grows.
+# Without this, neither RFMix-vs-FLARE nor FLARE-across-panels is a fair
+# comparison. SITES_DIR holds <track>.<panel>.chr<N>.pos, one hg38 physical
+# position per line; build it with scripts/common-sites.sh.
+SITES_DIR      <- Sys.getenv("SITES_DIR", "")
+
 # Comma-separated chr override, e.g. CHRS=20,21,22 to restrict a pilot run.
 CHRS   <- if (nzchar(Sys.getenv("CHRS"))) {
     as.integer(strsplit(Sys.getenv("CHRS"), "[, ]+")[[1]])
@@ -173,6 +183,24 @@ score_one <- function(track, panel, chr) {
 
   # Intersect on physical position (both are 1-based, hg38).
   shared <- intersect(tpos, rpos)
+
+  # Then, if asked, cut to the fixed site list for this combo. A missing list
+  # is fatal rather than skipped: silently scoring one arm on its full site
+  # set and another on the intersection is exactly the comparison this option
+  # exists to prevent.
+  if (nzchar(SITES_DIR)) {
+    sf <- file.path(SITES_DIR,
+                    sprintf("%s.%s.chr%d.pos", track, panel, chr))
+    if (!file.exists(sf))
+      stop(sprintf("[%s/%s chr%d] SITES_DIR is set but %s does not exist -- build it with scripts/common-sites.sh",
+                   track, panel, chr, sf))
+    keep   <- scan(sf, what = integer(), quiet = TRUE)
+    before <- length(shared)
+    shared <- intersect(shared, keep)
+    message(sprintf("      [%s/%s chr%d] common-site filter: %d of %d sites kept",
+                    track, panel, chr, length(shared), before))
+  }
+
   if (length(shared) < 100) {
     warning(sprintf("[%s/%s chr%d] only %d shared sites; skipping",
                     track, panel, chr, length(shared)))

@@ -51,6 +51,7 @@ echo "[accuracy-pilot] scoring against ${n_done} completed combos in $WORKDIR"
 env \
     PROJECT_ROOT="$PROJECT_ROOT" ADMIX_POP="$ADMIX_POP" GEN="$GEN" \
     WORKDIR="$WORKDIR" OUTDIR="$OUTDIR" \
+    SITES_DIR="${SITES_DIR:-}" \
     Rscript "$REPO_DIR/accuracy_v2.R"
 
 # Stage the review artifacts (small tables + PDFs)
