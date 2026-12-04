@@ -27,6 +27,7 @@ Run inside the pipeline env (needs numpy only):
 """
 import argparse
 import os
+from array import array
 import sys
 from pathlib import Path
 
@@ -65,12 +66,52 @@ def read_hanc(path: Path) -> np.ndarray:
     return haps.reshape(len(lines), n_sites).T.astype(np.int8)
 
 
-def read_lat3(path: Path):
-    """(positions, calls) from a .Lat3: col 1 position, col 2 id, col 3+ calls."""
-    arr = np.loadtxt(path, dtype=np.int64)
-    if arr.ndim == 1:
-        arr = arr.reshape(1, -1)
-    return arr[:, 0], arr[:, 2:].astype(np.int8)
+def read_lat3(path: Path, keep: np.ndarray):
+    """(positions, calls) from a .Lat3, keeping only the wanted hap columns.
+
+    Loading the whole file was what got this OOM-killed. RFMix writes a column
+    for EVERY haplotype, reference ones included, so the PEL + EAS arm is
+    1,526 columns wide: at chr1's 1.8M sites that is 2.8 billion values, and
+    np.loadtxt materialises them as float64 before any downcast. Only the 60
+    admixed columns are ever scored.
+
+    `keep` indexes the hap columns (0-based), as .classes numbers them. The
+    admixed haplotypes are the class-0 ones, which RFMix writes last, so the
+    common case is a contiguous block at the end of the line and rsplit pulls
+    it off without touching the reference columns. A non-contiguous or
+    non-trailing set falls back to a full split, which is correct but slow.
+    """
+    n = len(keep)
+    tail = np.array_equal(keep, np.arange(keep[0], keep[0] + n))
+    pos = array("q")
+    vals = array("b")
+    with open(path) as fh:
+        if tail:
+            first = fh.readline()
+            if not first:
+                raise ValueError(f"empty Lat3: {path}")
+            n_cols = len(first.split())
+            fh.seek(0)
+            # +2 for the position and snp-id columns
+            trailing = (keep[0] + n + 2 == n_cols)
+        else:
+            trailing = False
+        if tail and trailing:
+            for line in fh:
+                parts = line.rsplit(None, n)
+                pos.append(int(parts[0].split(None, 1)[0]))
+                for x in parts[1:]:
+                    vals.append(int(x))
+        else:
+            want = [2 + int(i) for i in keep]
+            for line in fh:
+                f = line.split()
+                pos.append(int(f[0]))
+                for i in want:
+                    vals.append(int(f[i]))
+    p_arr = np.frombuffer(pos, dtype=np.int64)
+    v_arr = np.frombuffer(vals, dtype=np.int8).reshape(len(p_arr), n)
+    return p_arr, v_arr
 
 
 def admixed_cols(path: Path) -> np.ndarray:
@@ -96,8 +137,8 @@ def one_combo(sim_dir, workdir, track, panel, gen, chrom):
     if len(tpos) != truth.shape[0]:
         return None, f"truth pos {len(tpos)} vs hanc rows {truth.shape[0]}"
 
-    rpos, calls_all = read_lat3(lat3_f)
-    calls = calls_all[:, admixed_cols(cls_f)]
+    keep = admixed_cols(cls_f)
+    rpos, calls = read_lat3(lat3_f, keep)
     if calls.shape[1] != truth.shape[1]:
         return None, (f"hap mismatch: truth {truth.shape[1]} vs "
                       f"class-0 {calls.shape[1]}")
