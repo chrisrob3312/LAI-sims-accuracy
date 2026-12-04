@@ -1,0 +1,575 @@
+// Build the shareable Word report for the 3-way LAI accuracy rerun.
+//   node slides/build_report_docx.js
+// Writes slides/LAI_accuracy_rerun_report.docx, embedding the PNGs that
+// slides/make_rerun_figures.py and slides/make_metrics_table.py produce.
+const fs = require("fs");
+const path = require("path");
+const {
+  Document, Packer, Paragraph, TextRun, HeadingLevel, ImageRun, PageBreak,
+  Table, TableRow, TableCell, WidthType, ShadingType, AlignmentType,
+  BorderStyle, LevelFormat, PageOrientation, LineRuleType,
+} = require("docx");
+
+const REPO = path.resolve(__dirname, "..");
+const NAVY = "0E2841", TEAL = "156082", ORANGE = "E97132", GREY = "595959";
+const BODY = 22;            // 11 pt, in half-points
+const CONTENT_PX = 624;     // US Letter, 1" margins
+
+const img = (rel, h, caption) => {
+  const p = path.join(REPO, rel);
+  const out = [new Paragraph({
+    alignment: AlignmentType.CENTER,
+    spacing: { before: 160, after: 60 },
+    children: [new ImageRun({
+      type: "png", data: fs.readFileSync(p),
+      transformation: { width: CONTENT_PX, height: h },
+    })],
+  })];
+  if (caption) {
+    out.push(new Paragraph({
+      spacing: { after: 200 },
+      children: [new TextRun({ text: caption, size: 18, italics: true, color: GREY })],
+    }));
+  }
+  return out;
+};
+
+const p = (text, opts = {}) => new Paragraph({
+  spacing: { after: opts.after === undefined ? 120 : opts.after },
+  children: [new TextRun({ text, size: BODY, bold: !!opts.bold, italics: !!opts.italics,
+                           color: opts.color })],
+});
+
+// A paragraph built from [text, {bold}] pairs, so a bullet can carry a lead-in.
+const rich = (parts, opts = {}) => new Paragraph({
+  spacing: { after: opts.after === undefined ? 120 : opts.after },
+  numbering: opts.bullet ? { reference: "bullets", level: opts.level || 0 } : undefined,
+  children: parts.map(([t, o = {}]) => new TextRun({
+    text: t, size: BODY, bold: !!o.b, italics: !!o.i, color: o.c,
+  })),
+});
+
+const bullet = (parts, level = 0) => rich(parts, { bullet: true, level, after: 100 });
+
+const h1 = (t) => new Paragraph({ text: t, heading: HeadingLevel.HEADING_1 });
+const h2 = (t) => new Paragraph({ text: t, heading: HeadingLevel.HEADING_2 });
+
+// ------------------------------------------------------------------ tables
+const cell = (text, { bold, bg, align, width } = {}) => new TableCell({
+  width: { size: width, type: WidthType.DXA },
+  shading: bg ? { type: ShadingType.CLEAR, fill: bg, color: "auto" } : undefined,
+  margins: { top: 60, bottom: 60, left: 90, right: 90 },
+  children: [new Paragraph({
+    alignment: align === "c" ? AlignmentType.CENTER
+             : align === "r" ? AlignmentType.RIGHT : AlignmentType.LEFT,
+    children: [new TextRun({
+      text, size: 19, bold: !!bold,
+      color: bg === NAVY || bg === TEAL || bg === ORANGE ? "FFFFFF" : undefined,
+    })],
+  })],
+});
+
+const simpleTable = (widths, header, rows, headerBg = NAVY) => new Table({
+  columnWidths: widths,
+  width: { size: widths.reduce((a, b) => a + b, 0), type: WidthType.DXA },
+  rows: [
+    new TableRow({
+      tableHeader: true,
+      children: header.map((t, i) =>
+        cell(t, { bold: true, bg: headerBg, width: widths[i], align: i ? "c" : "l" })),
+    }),
+    ...rows.map((r, ri) => new TableRow({
+      children: r.map((t, i) => cell(t, {
+        width: widths[i], align: i ? "c" : "l",
+        bg: ri % 2 ? "F2F6F9" : undefined,
+      })),
+    })),
+  ],
+});
+
+// ------------------------------------------------------------------ content
+const children = [];
+
+children.push(new Paragraph({
+  spacing: { after: 80 },
+  children: [new TextRun({
+    text: "Local ancestry inference accuracy in simulated three-way admixed genomes",
+    size: 36, bold: true, color: NAVY,
+  })],
+}));
+children.push(new Paragraph({
+  spacing: { after: 60 },
+  children: [new TextRun({
+    text: "Reference-panel composition, caller and marker density in a Brazilian-like and a Mexican-like cohort",
+    size: 24, color: TEAL,
+  })],
+}));
+children.push(new Paragraph({
+  spacing: { after: 240 },
+  border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: "C9D6E0", space: 6 } },
+  children: [new TextRun({
+    text: "Atkinson Lab, Baylor College of Medicine  ·  internal results summary  ·  4 December 2026  ·  not for circulation outside the lab",
+    size: 18, italics: true, color: GREY,
+  })],
+}));
+
+children.push(h1("1. Summary"));
+children.push(p(
+  "We measured local ancestry inference (LAI) accuracy against known truth in simulated three-way admixed " +
+  "genomes (Indigenous American, European, African) under two admixture histories, and asked what the " +
+  "Indigenous American reference panel, the caller and the marker density each contribute. The grid is " +
+  "complete: 2 cohorts × 2 callers × 2 densities × 5 or 6 reference panels × 22 autosomes, 968 runs, " +
+  "all scored."));
+children.push(rich([["Three findings carry the work.", { b: true }]], { after: 80 }));
+children.push(bullet([
+  ["Composition beats size. ", { b: true }],
+  ["At essentially identical size, a reference panel spread across 18 Indigenous American populations " +
+   "(the homogeneity-filtered panel, n = 88) beats one drawn from a single population (1000 Genomes " +
+   "Peruvians, n = 86) in all 8 cohort × caller × density arms. Diluting the Indigenous American " +
+   "reference with 501 East Asian genomes (n = 587, the largest panel tested) is the worst option " +
+   "everywhere, by up to 5.6 percentage points."],
+]));
+children.push(bullet([
+  ["Panel choice matters most where information is scarce. ", { b: true }],
+  ["In the Brazilian-like cohort the spread across the six panels is 0.38 percentage points for RFMix at " +
+   "whole-genome density and 5.64 for FLARE at array density. At whole-genome density with RFMix, the " +
+   "panel is close to irrelevant; at array density, or with a less robust caller, it is the dominant choice."],
+]));
+children.push(bullet([
+  ["Upstream data handling can manufacture a panel effect. ", { b: true }],
+  ["The August 2026 pilot found that adding Mexican Biobank genomes to the Brazilian-like cohort's " +
+   "reference cost accuracy. After the panel was rebuilt, the same additions help. Two documented input " +
+   "changes explain it (§5.2). Any reference-panel recommendation is conditional on how the panel was built."],
+]));
+children.push(p(
+  "A fourth point is about reporting rather than biology: F1 and precision fall for an ancestry that is a " +
+  "small share of the genome even when the caller behaves identically, so cross-cohort comparisons need a " +
+  "prevalence-free metric (§5.4)."));
+
+children.push(h1("2. What was simulated"));
+children.push(simpleTable([2300, 3200, 3200], ["", "Brazilian-like", "Mexican-like"], [
+  ["Ancestry at the pulse (NAT / EUR / AFR)", "0.15 / 0.60 / 0.25", "0.50 / 0.45 / 0.05"],
+  ["Measured share of scored calls", "14.9% / 60.3% / 24.8%", "50.5% / 44.3% / 5.2%"],
+  ["Generations since admixture", "12", "16"],
+  ["Individuals (haplotypes)", "30 (60)", "30 (60)"],
+  ["Indigenous American donors", "31 HGDP", "the same 31 + 25 MXB"],
+  ["European / African donors", "30 1KG IBS / 29 1KG YRI", "the same"],
+  ["admix-simu model", "Brasa.dat", "MexLike.dat"],
+]));
+children.push(p("", { after: 80 }));
+children.push(p(
+  "Donors are excluded from every reference panel, and the simulation aborts if any donor has a " +
+  "first-degree relative (KING ≥ 0.177) in a panel. Simulated haplotypes are passed to the callers in " +
+  "true phase.", { after: 200 }));
+
+children.push(h1("3. Reference panels"));
+children.push(p(
+  "Every panel shares the same European reference (74 1000 Genomes IBS) and the same African reference " +
+  "(72 1000 Genomes YRI); they differ only in the Indigenous American component. The distinction that " +
+  "matters for reading the results is whether a panel keeps the 31 HGDP Indigenous American genomes and " +
+  "adds to them, or replaces them."));
+children.push(simpleTable([2500, 4100, 900, 1200],
+  ["Panel", "Indigenous American component", "n", "Relation to HGDP"], [
+  ["NAT_HGDP (baseline)", "HGDP: Maya 11, Pima 7, Karitiana 6, Surui 4, Colombian 3", "31", "baseline"],
+  ["NAT_HGDPMXB", "the 31 HGDP + 25 Mexican Biobank", "56", "adds"],
+  ["NAT_HGDPMXB_FULL", "the 31 HGDP + all 50 Mexican Biobank (Brazilian-like only)", "81", "adds"],
+  ["NAT_HOMOG", "88 AMR genomes homogeneous at K = 5, across 19 populations", "88", "adds"],
+  ["NAT_PEL", "1000 Genomes Peruvians only", "86", "replaces"],
+  ["NAT_PEL_EAS", "Peruvians + 501 1000 Genomes East Asians", "587", "replaces"],
+]));
+children.push(p("", { after: 80 }));
+children.push(rich([
+  ["Note on NAT_PEL. ", { b: true }],
+  ["As run, NAT_PEL and NAT_PEL_EAS replace the HGDP genomes rather than adding to them — " +
+   "build-pel-panels.sh was written to reproduce the panel composition of Honorato-Mauer et al. 2025 " +
+   "(Panel 2 = 1KG PEL alone). If the intended design for this paper is HGDP + PEL, that arm has not been " +
+   "run and should be added: it is what separates “PEL is a poor match for these donors” from “replacing " +
+   "the matched populations is what hurts”.", { i: true }],
+], { after: 200 }));
+
+children.push(new Paragraph({ children: [new PageBreak()] }));
+
+children.push(h1("4. Methods"));
+children.push(h2("4.1 Reference data and phasing"));
+children.push(p(
+  "Four whole-genome resources were merged on GRCh38, 4,557 genomes: the harmonized high-coverage " +
+  "HGDP + 1000 Genomes release (Koenig et al. 2024, 4,091 genomes after their QC), 50 Mexican Biobank " +
+  "genomes (GATK HaplotypeCaller/GenotypeGVCFs, lifted hg19 → GRCh38 with Picard), 279 Simons Genome " +
+  "Diversity Project genomes from the raw per-sample calls, and 137 Middle Eastern genomes (Almarri et al.). " +
+  "Biallelic SNVs only. Where a cohort had no record at a site its genotypes were filled homozygous " +
+  "reference, with positions dropped where that fill would hide an allele carried by another cohort of the " +
+  "same super-population. A site was kept if its MAF was at least 0.005 in at least one super-population. " +
+  "All 4,557 genomes were phased together with SHAPEIT5 phase_common in 594 chunks of 8 cM with 2 cM " +
+  "overlap, then ligated. Duplicates were removed with KING-robust."));
+children.push(h2("4.2 Callers"));
+children.push(p(
+  "RFMix v1.5.4 in TrioPhased mode (-e 2, -w 0.2, -n 5, -G at the simulated generation, " +
+  "--forward-backward, --use-reference-panels-in-EM), scoring the Viterbi path, on SHAPEIT4's GRCh38 maps. " +
+  "FLARE on the same grid, with gen started at the simulated value and re-estimated by EM, min-mac = 50, " +
+  "seed 20261105, on the map the simulation drew its breakpoints from. Array density is an Illumina Global " +
+  "Screening Array list of 385,602 GRCh38 autosomal positions, applied to both the simulated and the " +
+  "reference haplotypes; genotypes at those positions are the true ones, with no genotyping error simulated."));
+children.push(h2("4.3 Metrics"));
+children.push(p(
+  "Per cohort × caller × density × panel × ancestry, true positives, false positives and false negatives " +
+  "are pooled over all sites, haplotypes and chromosomes. Because every scored call belongs to exactly one " +
+  "of three ancestries, the one-vs-rest true negatives follow (TN = N − TP − FP − FN), giving specificity " +
+  "and balanced accuracy alongside recall, precision and F1. 95% intervals for recall, precision and F1 come " +
+  "from a block bootstrap over the 1,320 chromosome × haplotype blocks (B = 1,000, seed 20261010). Panels are " +
+  "compared with the HGDP baseline by paired Wilcoxon signed-rank test on per-block recall, Bonferroni-corrected."));
+children.push(rich([
+  ["Which metric to read. ", { b: true }],
+  ["Recall and specificity, and therefore balanced accuracy, do not change when an ancestry's share of the " +
+   "genome changes. Precision and F1 do. One-vs-rest per-site accuracy, (TP+TN)/N, is reported because it is " +
+   "the number most readers expect, but for a rare ancestry it is dominated by correct rejections and sits " +
+   "near 1 whatever happens — African ancestry in the Mexican-like cohort scores 0.9917 on it and 0.9250 on F1."],
+], { after: 200 }));
+
+children.push(new Paragraph({ children: [new PageBreak()] }));
+
+children.push(h1("5. Results"));
+
+children.push(h2("5.1 The Indigenous American reference panel"));
+children.push(...img("slides/figures/fig_panel_balacc.png", 250,
+  "Figure 1. Indigenous American balanced accuracy by reference panel. One group per panel; within a group, " +
+  "one bar per caller × density. The rule separates panels that keep the HGDP genomes from those that " +
+  "replace them. + 50 MXB was not run for the Mexican-like cohort because its extra genomes are that " +
+  "cohort's own donors. The y axis is cut at 0.88. F1 ranks the panels identically (Supplementary Figure S1)."));
+children.push(bullet([
+  ["At matched size, diversity wins. ", { b: true }],
+  ["The homogeneity-filtered panel (n = 88, 18 populations) and the single-population Peruvian panel " +
+   "(n = 86) are the same size. The homogeneous panel beats the Peruvian one in all 8 arms and is the " +
+   "single best panel in 5 of them; the Peruvian panel is never better than fourth. A panel that adds to " +
+   "the HGDP genomes is top in 7 of the 8 arms. This is the cleanest size-controlled comparison in the " +
+   "dataset."],
+]));
+children.push(bullet([
+  ["The largest panel is the worst panel. ", { b: true }],
+  ["PEL + EAS (n = 587) is last in 7 of 8 arms, costing 0.3 to 5.6 percentage points of balanced accuracy. " +
+   "Reference size without ancestry match is not merely unhelpful, it is actively harmful."],
+]));
+children.push(bullet([
+  ["The misassignment goes to African, not European. ", { b: true }],
+  ["Under PEL + EAS, Indigenous American recall falls while African recall rises more than under any other " +
+   "panel (+0.0062 Brazilian-like, +0.0193 Mexican-like at whole-genome density). Worth stating plainly, " +
+   "because the expected failure mode in Latin American cohorts is the Indigenous American / East Asian " +
+   "boundary."],
+]));
+children.push(bullet([
+  ["Adding Mexican Biobank genomes helps both cohorts, by a little. ", { b: true }],
+  ["For RFMix the gain over the HGDP baseline is significant in all four arms (paired Wilcoxon, " +
+   "Bonferroni-corrected) but small: +0.20 to +0.70 percentage points of recall."],
+]));
+children.push(bullet([
+  ["European accuracy is untouched by the Indigenous American panel ", { b: true }],
+  ["(every difference within ±0.25 pp, most not significant after correction), which confirms the " +
+   "comparison is isolating what it should."],
+]));
+
+children.push(...img("slides/tables/publication_table_panel.png", 584,
+  "Table 1. Indigenous American accuracy by reference panel, both callers, both densities. Best panel per " +
+  "arm × cohort × metric in bold. Note that the precision column often picks a different winner: a panel " +
+  "that makes a caller conservative calls Indigenous American ancestry less often, so it is right more " +
+  "often when it does, at a large cost in recall."));
+
+children.push(new Paragraph({ children: [new PageBreak()] }));
+
+children.push(h2("5.2 Why this differs from the August 2026 pilot"));
+children.push(...img("slides/figures/fig_aug_vs_rerun.png", 270,
+  "Figure 2. The August 2026 pilot against this rerun. In the pilot both cohorts were simulated from the " +
+  "Brazilian model and differed only in their Indigenous American donors, so only the Brazilian-like " +
+  "cohort's levels are comparable between runs; for the Mexican-like cohort compare the shape across " +
+  "panels, not the height."));
+children.push(p(
+  "The pilot favoured the Peruvian panel for the Brazilian-like cohort and the Mexican Biobank and " +
+  "homogeneous panels for the Mexican-like one. The archived tables confirm it, and show that the " +
+  "Brazilian-like result reversed:"));
+children.push(simpleTable([2600, 1800, 1800, 1800, 1800],
+  ["Δ balanced accuracy vs HGDP", "Brazilian, Aug", "Brazilian, now", "Mexican, Aug", "Mexican, now"], [
+  ["+ 25 MXB", "−0.0049", "+0.0009", "+0.0028", "+0.0008"],
+  ["+ 50 MXB", "−0.0136", "+0.0010", "—", "—"],
+  ["Homogeneous", "−0.0059", "+0.0011", "+0.0021", "+0.0010"],
+  ["PEL only", "+0.0005", "−0.0010", "−0.0003", "−0.0000"],
+  ["PEL + EAS", "−0.0011", "−0.0027", "−0.0120", "−0.0019"],
+]));
+children.push(p("", { after: 80 }));
+children.push(bullet([
+  ["The pilot's “Brazilian-like prefers PEL” was +0.0005 — noise. ", { b: true }],
+  ["The real pilot signal was that the Mexican Biobank panels were clearly worse for that cohort, and that " +
+   "is what reversed."],
+]));
+children.push(bullet([
+  ["Every panel effect shrank. ", { b: true }],
+  ["The spread across the six Brazilian-like panels fell from 1.41 percentage points to 0.38, and the " +
+   "largest deviation from baseline from −0.0136 to −0.0027."],
+]));
+children.push(bullet([
+  ["It is not a phasing batch effect. ", { b: true }],
+  ["The Mexican Biobank genomes were phased together with HGDP + 1000 Genomes in both runs, specifically " +
+   "to avoid that. Two documented input changes explain it instead."],
+]));
+children.push(bullet([
+  ["(1) The Mexican Biobank liftover discarded every palindromic SNP, for that cohort alone. ", { b: true }],
+  ["Until the rebuild, the prep ran bcftools +fixref -m flip -d, which skips ambiguous A/T and C/G pairs " +
+   "and drops what it skipped — the recipe for array data, applied to forward-strand whole-genome calls. " +
+   "HGDP + 1000 Genomes and Almarri kept theirs. The merged panel therefore held no Mexican Biobank record " +
+   "at any A/T or C/G site, part of that cohort's 61.9% whole-cohort missingness, and the merge fills a " +
+   "missing record as homozygous reference. The rebuild uses flip-all, and the merge step now refuses " +
+   "cohorts whose stamps record different fixref modes."],
+], 1));
+children.push(bullet([
+  ["(2) The August HGDP + 1000 Genomes input was pre-cut at global MAF ≥ 0.005 ", { b: true }],
+  ["before the per-super-population site union could see it — on chr21, 201,120 of 923,540 SNPs kept. That " +
+   "removes variants common in one super-population but globally rare, which falls hardest on the smallest " +
+   "super-population in the release. The rebuild starts from the unfiltered release."],
+], 1));
+children.push(bullet([
+  ["Why the sign flips for one cohort and not the other. ", { b: true }],
+  ["A distorted reference haplotype only hurts if the target does not share the distortion. The " +
+   "Mexican-like cohort's donors are Mexican Biobank genomes from the same prepped panel, so reference and " +
+   "target carried the same artefact and matching still worked — its ranking never moved. The " +
+   "Brazilian-like cohort's donors are HGDP, with real palindromic genotypes, so the Mexican Biobank " +
+   "reference haplotypes were a poor match and adding them cost accuracy."],
+]));
+children.push(rich([
+  ["This is the explanation the documented changes predict and it fits both cohorts, but these runs do not " +
+   "prove it. Two direct tests are queued: count the palindromic sites at which any Mexican Biobank genome " +
+   "is non-reference in each build (the mechanism predicts near zero in August), and project both panels " +
+   "onto the same PCA to see whether the Mexican Biobank genomes separate from the other Indigenous " +
+   "American reference genomes in the August build and not in the rebuild.", { i: true }],
+], { after: 200 }));
+
+children.push(new Paragraph({ children: [new PageBreak()] }));
+
+children.push(h2("5.3 Caller and marker density"));
+children.push(p(
+  "RFMix has the higher Indigenous American F1 in all 22 cohort × density × panel comparisons, by +0.0012 " +
+  "to +0.0612, and the higher balanced accuracy in all 22, by +0.0011 to +0.0621. The gap is narrowest " +
+  "where the problem is easiest (Mexican-like, whole genome, a good panel) and widest where it is hardest " +
+  "(Brazilian-like, array density, a diluted panel). FLARE is much the more panel-sensitive of the two."));
+children.push(p(
+  "Thinning from whole genomes to 385,602 array positions costs RFMix about 1 percentage point of " +
+  "Indigenous American F1 and FLARE 2 to 3."));
+children.push(rich([
+  ["Caveat, and it is a real one. ", { b: true }],
+  ["The two callers are not scored on the same sites. FLARE's min-mac = 50 drops reference markers whose " +
+   "minor-allele count is below 50, so FLARE is scored on 15–23% of RFMix's whole-genome calls, and on " +
+   "steadily more sites as the reference panel grows (212.1M calls with HGDP, n = 31, through 326.6M with " +
+   "PEL + EAS, n = 587). RFMix is scored on an identical site set for every panel. Two consequences: " +
+   "FLARE's panel comparison is confounded with its site set changing, and the caller comparison is " +
+   "directional rather than quantitative. A common-site rescoring is queued; until it lands, do not quote " +
+   "the RFMix-minus-FLARE margins.", { i: true }],
+], { after: 160 }));
+children.push(p(
+  "One thing does favour FLARE and makes the direction safer: it was given the genetic map the simulation " +
+  "drew its breakpoints from, and RFMix a different one, and RFMix still wins every cell. Runtime, which " +
+  "clearly favours FLARE, is not captured in any of these tables and should be measured.", { after: 200 }));
+
+children.push(h2("5.4 Per-ancestry accuracy, and a reporting trap"));
+children.push(...img("slides/figures/fig_ancestry_by_cohort.png", 297,
+  "Figure 3. Balanced accuracy against F1 per ancestry, RFMix at whole-genome density on the homogeneous " +
+  "panel. The gap between the two bars is the prevalence effect."));
+children.push(bullet([
+  ["Every ancestry is called better in the cohort where it is more of the genome. ", { b: true }],
+  ["Recall: Indigenous American 0.9440 at 14.9% against 0.9551 at 50.5%; European 0.9851 at 60.3% against " +
+   "0.9761 at 44.3%; African 0.9894 at 24.8% against 0.9826 at 5.2%. The pattern holds for all three."],
+]));
+children.push(bullet([
+  ["But precision falls much faster than the error rate rises. ", { b: true }],
+  ["African precision is 0.9699 in the Brazilian-like cohort and 0.8738 in the Mexican-like one — yet the " +
+   "Mexican-like run makes fewer African errors per non-African call, 0.78% against 1.02%. African ancestry " +
+   "is 5% of that genome instead of 25%, so the same per-site error rate spoils a far larger share of its " +
+   "African calls. Balanced accuracy, which does not move with prevalence, is 0.9874 against 0.9896: " +
+   "essentially equal."],
+]));
+children.push(bullet([
+  ["The practical consequence. ", { b: true }],
+  ["A single concordance or F1 figure will make the rarest ancestry in a cohort look like a caller failure " +
+   "when the caller is behaving identically. Report recall and precision separately, or a prevalence-free " +
+   "summary, and never compare a single F1 across cohorts with different ancestry proportions."],
+]));
+children.push(...img("slides/tables/publication_table_ancestry.png", 402,
+  "Table 2. Accuracy by ancestry, both callers, both densities, on the homogeneous panel. Genome shares: " +
+  "Brazilian-like NAT 14.9%, EUR 60.3%, AFR 24.8%; Mexican-like NAT 50.5%, EUR 44.3%, AFR 5.2%."));
+
+children.push(new Paragraph({ children: [new PageBreak()] }));
+
+children.push(h1("6. Discussion"));
+
+children.push(h2("6.1 What these results support"));
+children.push(bullet([
+  ["A reference panel should be representative of the target's ancestry, not merely large. ", { b: true }],
+  ["This is the finding with the cleanest evidence, because size is held constant: 88 genomes across 18 " +
+   "Indigenous American populations beat 86 genomes from one, in all 8 arms. Going the other way, the " +
+   "587-genome panel is the worst of the six. For a methods or reference-panel paper this is the sentence " +
+   "worth writing: at fixed size, breadth of population representation is what buys accuracy, and size " +
+   "bought with the wrong ancestry is negative value."],
+]));
+children.push(bullet([
+  ["A panel should not be dominated by one geographic sub-population of the ancestry being optimised. ", { b: true }],
+  ["The Peruvian panel is 86 genomes of a single, strongly drifted Andean population. It performs like the " +
+   "smallest panel tested despite being nearly three times its size. The homogeneous panel contains those " +
+   "same Peruvians (22 of its 88) alongside 18 other populations and performs best. The problem is not PEL; " +
+   "it is PEL alone."],
+]));
+children.push(bullet([
+  ["An ancestry that is a small fraction of the genome is the one that suffers. ", { b: true }],
+  ["Confirmed on recall for all three ancestries, and compounded on precision by the base-rate effect. " +
+   "The ancestry a study most often cares about in a Latin American cohort — Indigenous American — is " +
+   "usually the minority ancestry, which is exactly where panel choice has the most room to help."],
+]));
+children.push(bullet([
+  ["Panel curation pays off in proportion to how little information the caller has. ", { b: true }],
+  ["Negligible for RFMix on whole genomes (0.38 pp of spread), substantial at array density (1.15 pp) and " +
+   "large for a more panel-sensitive caller (5.64 pp). Most real cohorts are array-genotyped, so the " +
+   "array-density column is the one that should drive a recommendation."],
+]));
+
+children.push(h2("6.2 Implications for LAI-informed GWAS"));
+children.push(bullet([
+  ["Misclassification is differential by ancestry and by cohort. ", { b: true }],
+  ["In the Brazilian-like cohort roughly 5.6% of true Indigenous American calls are missed and 1.9% of " +
+   "Indigenous American calls are wrong; in the Mexican-like cohort the same caller and panel miss 4.5% " +
+   "and get 1.3% wrong. Admixture mapping and ancestry-specific effect estimation inherit those rates, " +
+   "and they differ between cohorts."],
+]));
+children.push(bullet([
+  ["That is a source of spurious heterogeneity in cross-cohort meta-analysis. ", { b: true }],
+  ["Two cohorts with different ancestry proportions have different per-ancestry error rates even with an " +
+   "identical pipeline. An ancestry-specific effect estimate attenuated by 5% in one cohort and 4% in " +
+   "another will not meta-analyse cleanly, and the difference is methodological, not biological."],
+]));
+children.push(bullet([
+  ["The cohorts whose minority ancestry is rarest are the ones most exposed. ", { b: true }],
+  ["African ancestry at 5% of the Mexican-like genome has 12.6% of its calls wrong, against 3.0% at 25%. " +
+   "Any analysis conditioning on a low-fraction ancestry tract should expect that level of contamination " +
+   "and should be powered, or filtered, accordingly."],
+]));
+children.push(bullet([
+  ["A better panel narrows the gap, but does not close it. ", { b: true }],
+  ["Moving from the HGDP baseline to the best panel buys 0.2 to 0.7 percentage points of Indigenous " +
+   "American recall at whole-genome density. Useful and free, but not a substitute for modelling the " +
+   "misclassification in downstream analysis."],
+]));
+
+children.push(h2("6.3 Is this publishable, and where does it belong?"));
+children.push(bullet([
+  ["Not as a standalone “Mexican Biobank genomes improve LAI” claim. ", { b: true }],
+  ["The gain at whole-genome density is +0.08 to +0.10 percentage points of balanced accuracy for the " +
+   "Mexican-like cohort. It is real and significant on 1,320 paired blocks, but it is too small to carry " +
+   "a paper on its own, and a reviewer will say so."],
+]));
+children.push(bullet([
+  ["Yes, as the reference-panel section of a broader methods paper. ", { b: true }],
+  ["The size-controlled composition result, the harm from an unmatched continental group, the " +
+   "density interaction and the prevalence/metric result are each a figure, and together they make a " +
+   "coherent recommendation. This fits naturally alongside a Brazilian-cohort panel paper covering " +
+   "phasing and imputation — the same panel-construction question asked of a different downstream task, " +
+   "and worth reporting together, since a panel chosen for imputation is usually the panel that will be " +
+   "used for LAI."],
+]));
+children.push(bullet([
+  ["The August-versus-rerun contrast may be the most useful result for other groups. ", { b: true }],
+  ["It is a worked example of an upstream strand-handling choice producing a plausible, publishable-looking " +
+   "and entirely artefactual reference-panel effect, caught only because the pipeline was rebuilt and " +
+   "re-run. Few papers report that. It needs the confirmatory tests in §7 before it can be claimed."],
+]));
+children.push(bullet([
+  ["State the prevalence result explicitly. ", { b: true }],
+  ["It costs a paragraph and it is the part most likely to be useful to readers comparing accuracy numbers " +
+   "across published cohorts with different admixture proportions."],
+]));
+
+children.push(h1("7. Limitations and what is still to run"));
+children.push(bullet([
+  ["Scored on an upper bound. ", { b: true }],
+  ["Simulated haplotypes are given to the callers in true phase, the generation count is given, there is " +
+   "one replicate per cohort, and array density is true genotypes subsetted to a manifest with no " +
+   "genotyping error. Avadhanam and Williams (2025) put the cost of statistical phasing at 2.6–4.6%."],
+]));
+children.push(bullet([
+  ["European and African accuracy is a best case. ", { b: true }],
+  ["Those donors come from the same populations as their references (IBS, YRI). The Indigenous American " +
+   "references are small and heterogeneous, which is what the panel comparison tests."],
+]));
+children.push(bullet([
+  ["Common-site rescoring of RFMix against FLARE — queued. ", { b: true }],
+  ["Required before any caller margin is quoted."],
+]));
+children.push(bullet([
+  ["PCA and palindromic-site checks on the August and rebuilt panels — queued. ", { b: true }],
+  ["Required before the §5.2 mechanism is claimed."],
+]));
+children.push(bullet([
+  ["An HGDP + PEL arm. ", { b: true }],
+  ["Not yet run; separates “PEL is a poor match” from “replacing the matched populations is what hurts”."],
+]));
+children.push(bullet([
+  ["A confusion matrix for PEL + EAS against the baseline, ", { b: true }],
+  ["to show the Indigenous American → African leak directly. Needs false positives broken down by the true " +
+   "class they came from, which the pooled summary does not carry."],
+]));
+children.push(bullet([
+  ["Runtime for both callers from sacct.", { b: true }],
+]));
+
+children.push(new Paragraph({ children: [new PageBreak()] }));
+children.push(h1("Supplementary"));
+children.push(...img("slides/figures/fig_panel_f1.png", 250,
+  "Supplementary Figure S1. As Figure 1, with F1 in place of balanced accuracy, showing that the panel " +
+  "ranking does not depend on the choice of summary metric."));
+children.push(p(
+  "Source tables, all on branch claude/setup-shapeit5-conda-xlcdl: " +
+  "results/tables/publication_table_full.tsv (every arm × ancestry with bootstrap intervals), " +
+  "publication_table_panel.tsv, publication_table_ancestry.tsv, publication_table_overall.tsv, " +
+  "publication_table_method.tsv and publication_table_panel_vs_baseline.tsv. The August 2026 tables are " +
+  "archived in results/archive_aug2026/. Figures and captions are in slides/."));
+
+// ------------------------------------------------------------------ document
+const doc = new Document({
+  styles: {
+    default: {
+      // lineRule must be AUTO explicitly: without it LibreOffice treats the
+      // 276-twip line spacing as a fixed height and squashes every embedded
+      // image to 0.19 inch.
+      document: {
+        run: { font: "Calibri", size: BODY },
+        paragraph: { spacing: { line: 276, lineRule: LineRuleType.AUTO } },
+      },
+      heading1: {
+        run: { font: "Calibri", size: 30, bold: true, color: NAVY },
+        paragraph: { spacing: { before: 320, after: 140 }, keepNext: true },
+      },
+      heading2: {
+        run: { font: "Calibri", size: 24, bold: true, color: TEAL },
+        paragraph: { spacing: { before: 240, after: 100 }, keepNext: true },
+      },
+    },
+  },
+  numbering: {
+    config: [{
+      reference: "bullets",
+      levels: [
+        { level: 0, format: LevelFormat.BULLET, text: "•", alignment: AlignmentType.LEFT,
+          style: { paragraph: { indent: { left: 360, hanging: 240 } } } },
+        { level: 1, format: LevelFormat.BULLET, text: "◦", alignment: AlignmentType.LEFT,
+          style: { paragraph: { indent: { left: 720, hanging: 240 } } } },
+      ],
+    }],
+  },
+  sections: [{
+    properties: {
+      page: {
+        size: { width: 12240, height: 15840, orientation: PageOrientation.PORTRAIT },
+        margin: { top: 1080, right: 1080, bottom: 1080, left: 1080 },
+      },
+    },
+    children,
+  }],
+});
+
+Packer.toBuffer(doc).then((buf) => {
+  const out = path.join(REPO, "slides", "LAI_accuracy_rerun_report.docx");
+  fs.writeFileSync(out, buf);
+  console.log("wrote " + out);
+});
