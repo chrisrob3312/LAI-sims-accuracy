@@ -236,7 +236,12 @@ bash "$REPO_DIR/run_accuracy_pilot.sh"
 # ---------- 3. Chip accuracy pilot ----------
 echo
 echo ">>> [3/4] Chip-GSA pilot ($CHIP_WD)"
-CHIP_OUT="/tmp/accuracy_chip_gsa_final_$$"
+# Not /tmp: OUTDIR is where accuracy_v2.R writes the per-haplotype long table,
+# the tract tables and the bootstrap draws, and only the small review TSVs are
+# copied into the repo. Writing it to a per-PID /tmp path threw all of that
+# away on every run -- the chip arms had no accuracy_long.tsv left when the
+# Honorato-Mauer per-haplotype comparison needed one, while the WGS arms did.
+CHIP_OUT="${PROJECT_ROOT}/04_accuracy_chip_${CHIP_NAME}${RESULT_SUFFIX}"
 CHIP_REVIEW="${REPO_DIR}/results/accuracy_pilot_chip_gsa${RESULT_SUFFIX}"
 rm -rf "$CHIP_REVIEW"
 mkdir -p "$CHIP_REVIEW/plots"
@@ -252,7 +257,7 @@ TAGS="accuracy_pilot${RESULT_SUFFIX} accuracy_pilot_chip_gsa${RESULT_SUFFIX}"
 if [ "$SCORE_FLARE" = "1" ]; then
     for density in wgs chip; do
         if [ "$density" = wgs ]; then FWD="$FLARE_WD"; FTAG=accuracy_pilot_flare${RESULT_SUFFIX}; FOUT="${PROJECT_ROOT}/04_accuracy_flare${RESULT_SUFFIX}"
-        else FWD="$FLARE_CHIP_WD"; FTAG=accuracy_pilot_flare_chip_gsa${RESULT_SUFFIX}; FOUT="/tmp/accuracy_flare_chip_final_$$"; fi
+        else FWD="$FLARE_CHIP_WD"; FTAG=accuracy_pilot_flare_chip_gsa${RESULT_SUFFIX}; FOUT="${PROJECT_ROOT}/04_accuracy_flare_chip_${CHIP_NAME}${RESULT_SUFFIX}"; fi
         echo
         echo ">>> [3b] FLARE ${density} ($FWD)"
         python3 -I "$REPO_DIR/scripts/flare-to-lat3.py" --flare-dir "$FWD" --out-dir "$FWD/lat3" \
