@@ -72,16 +72,21 @@ OUT_T = REPO / "results" / "tables"; OUT_T.mkdir(parents=True, exist_ok=True)
 NAVY, TEAL, ORANGE = "#0E2841", "#156082", "#E97132"
 COHORT_COLOUR = {"Brazilian-like": ORANGE, "Mexican-like": TEAL}
 
-# Source-dataset colours. The three Indigenous American sources are tints of
-# the deck's AMR plum, so the left panel reads as "all one ancestry, three
-# provenances"; East Asian is grey because it is not the ancestry being
-# inferred.
+# Source-dataset colours. These encode PROVENANCE, not ancestry: every
+# non-grey segment is Indigenous American, drawn from one of three datasets.
+# An earlier version used three tints of the deck's AMR plum, which was too
+# subtle to read -- the three sources were hard to tell apart in the bar.
+# They are now separated by hue instead. The three come from the deck, and
+# deliberately from the ancestries this figure does NOT show (EUR forest, SAS
+# cyan), so nothing collides with the cohort orange and teal used in the
+# subplots beside them. East Asian is grey because it is the one block that
+# is not the ancestry being inferred.
 EAS_LABEL = "East Asian (not Indigenous American)"
 SRC_COLOUR = {
     "HGDP": "#A02B93",
-    "MXB": "#6B1F77",
-    "1KG AMR": "#CE7FC6",
-    EAS_LABEL: "#B8BCC2",
+    "MXB": "#196B24",
+    "1KG AMR": "#0F9ED5",
+    EAS_LABEL: "#AEB6BD",
 }
 SRC_ORDER = ["HGDP", "MXB", "1KG AMR", EAS_LABEL]
 
