@@ -1,6 +1,6 @@
 # accuracy_v2.R pilot run
 
-Ran against **110/198** completed combos as of 2026-12-03T19:30:55Z.
+Ran against **110/198** completed combos as of 2026-12-04T09:17:11Z.
 
 ## Contents
 - accuracy_summary.tsv    -- weighted concordance per (track, panel, ancestry)
