@@ -1,0 +1,165 @@
+# Figure and table captions — 3-way LAI accuracy rerun
+
+Drafted 4 Dec 2026. The figures carry a title, a key and the numbers; everything
+else lives here, so the images stay clean enough for a slide. Regenerate the
+images with `python3 slides/make_rerun_figures.py` and
+`python3 slides/make_metrics_table.py` (off the cluster — the shapeit5 env has
+no matplotlib). Each is written as PNG and as SVG with live text, so every
+label can be edited in PowerPoint.
+
+---
+
+## Figure 1 — `fig_panel_balacc`
+
+**Indigenous American accuracy by reference panel, caller and marker density.**
+
+Balanced accuracy, (recall + specificity)/2, for Indigenous American ancestry in
+30 simulated individuals per cohort across all 22 autosomes. Each group of bars
+is one reference panel; within a group the four bars are RFMix and FLARE at
+whole-genome and at Illumina GSA array density. The light rule separates the
+four panels that **keep** the 31 HGDP genomes and add to them from the two that
+**replace** them. The + 50 MXB panel was not run for the Mexican-like cohort,
+because the extra 25 Mexican Biobank genomes it adds are that cohort's own
+simulation donors. Every panel shares the same European (74 1000 Genomes IBS)
+and African (72 1000 Genomes YRI) reference; only the Indigenous American
+component differs. The y axis is cut at 0.88 and the cut is labelled.
+
+Balanced accuracy is used rather than F1 because it does not move with how much
+of the genome an ancestry is, which differs between the two cohorts. F1 ranks
+the panels in the same order; see Supplementary Figure S1.
+
+> **Caveat to state wherever RFMix and FLARE appear together.** The two callers
+> are not scored on the same sites. FLARE's `min-mac=50` drops reference markers
+> whose minor-allele count is below 50, so FLARE is scored on 15–23% of RFMix's
+> whole-genome calls, and on steadily **more** sites as the reference panel grows
+> (212.1M calls with HGDP, n=31, through 326.6M with PEL + EAS, n=587). RFMix is
+> scored on an identical site set for every panel. Read each caller's shape
+> across panels, not the vertical gap between callers, until the common-site
+> rescoring is done.
+
+## Supplementary Figure S1 — `fig_panel_f1`
+
+As Figure 1, with F1 in place of balanced accuracy. Included to show that the
+panel ranking does not depend on the choice of summary metric.
+
+## Figure 2 — `fig_ancestry_by_cohort`
+
+**F1 falls for a rare ancestry; balanced accuracy does not.**
+
+Per-ancestry balanced accuracy and F1 for RFMix at whole-genome density on the
+homogeneous reference panel (88 Indigenous American genomes), 30 simulated
+individuals per cohort, all 22 autosomes. Indigenous American, European and
+African ancestry make up 14.9%, 60.3% and 24.8% of the Brazilian-like genome and
+50.5%, 44.3% and 5.2% of the Mexican-like one.
+
+The gap between the two bars is the prevalence effect. It is negligible
+everywhere except African ancestry in the Mexican-like cohort, where balanced
+accuracy is 0.9874 and F1 is 0.9250. That run makes **fewer** African errors per
+non-African call than the Brazilian-like one — 0.78% against 1.02% — but African
+ancestry is 5% of its genome instead of 25%, so a far larger share of the
+African calls it does make are wrong. Precision and F1 move with the base rate;
+recall, specificity and balanced accuracy do not.
+
+The practical point: in an admixed cohort with unbalanced ancestry proportions,
+report recall and precision separately, or a prevalence-free summary. A single
+concordance or F1 figure will make the rarest ancestry look like a caller
+failure when the caller is behaving identically.
+
+## Figure 3 — `fig_aug_vs_rerun`
+
+**Adding Mexican Biobank genomes hurt the Brazilian-like cohort before the panel
+was rebuilt, and helps it now.**
+
+Indigenous American balanced accuracy for RFMix at whole-genome density, in the
+August 2026 pilot (commit `26eee4e`, archived in `results/archive_aug2026/`) and
+in this rerun. In the August run both cohorts were simulated from `Brasa.dat`
+(15/60/25, g=12) and differed only in their Indigenous American donors, so only
+the **Brazilian-like** cohort's levels are comparable between the two runs; for
+the Mexican-like cohort compare the shape across panels, not the height.
+
+Between the runs the joint reference panel was rebuilt from unfiltered inputs,
+all 4,557 genomes were phased together in one SHAPEIT5 run, KING de-duplication
+was applied, NAT_HOMOG was rebuilt at Q ≥ 0.94 with donors and their first-degree
+relatives removed, and three YRI donors were swapped. The admixture model and
+the Indigenous American donors of the Brazilian-like cohort did not change.
+
+In August, adding Mexican Biobank genomes to the Brazilian-like cohort's
+reference **cost** accuracy: +25 MXB −0.0049, +50 MXB −0.0136 and the homogeneous
+panel −0.0059 in balanced accuracy against the HGDP baseline. After the rebuild
+the same additions **gain** 0.0009 to 0.0011. The Mexican-like cohort preferred
+the MXB-augmented and homogeneous panels in both runs (+0.0028 and +0.0021 in
+August, +0.0008 and +0.0010 now).
+
+The second thing this figure shows is that **every** panel effect shrank. Across
+the six Brazilian-like panels the spread in balanced accuracy was 1.41
+percentage points in August and is 0.38 now; the largest single deviation from
+baseline fell from −0.0136 to −0.0027. So most of what looked like a
+reference-panel effect in the pilot was a data-processing effect. Once all 4,557
+genomes are called and phased together, the choice among Indigenous American
+reference panels barely moves RFMix at whole-genome density.
+
+Where panel choice still matters is where information is scarce. In the rerun
+the Brazilian-like spread across panels is 0.38 pp for RFMix at whole-genome
+density, 1.15 pp for RFMix at array density, 1.61 pp for FLARE at whole-genome
+density and 5.64 pp for FLARE at array density.
+
+The reading we favour is a batch effect in the August build: the Mexican Biobank
+genomes went through their own calling, liftover and phasing path, which left
+cohort-specific structure that a local-ancestry caller can read as population
+structure. For the Mexican-like cohort, whose donors are also Mexican Biobank
+genomes, that structure matched the target and the panel still won. For the
+Brazilian-like cohort, whose donors are HGDP, it was noise added to the
+reference. Joint calling and joint phasing remove it. **This is a hypothesis
+consistent with both observations, not something these runs prove** — the direct
+test is to project the August and rebuilt panels onto the same PCA and check
+whether the Mexican Biobank genomes separate from the other Indigenous American
+reference genomes in the first but not the second.
+
+---
+
+## Table 1 — `publication_table_ancestry`
+
+**Accuracy by ancestry, both callers, both densities.** Homogeneous reference
+panel. Recall, precision, F1, balanced accuracy and one-vs-rest per-site
+accuracy for each of the three ancestries, in each cohort, for RFMix and FLARE
+at both densities. Source: `results/tables/publication_table_ancestry.tsv`;
+confidence intervals for recall, precision and F1 are in
+`publication_table_full.tsv`.
+
+Accuracy here is (TP + TN) / N for that ancestry against the other two. For an
+ancestry that is a small share of the genome it is dominated by correct
+rejections and sits close to 1 however the caller performs — African ancestry in
+the Mexican-like cohort scores 0.9917 on it while scoring 0.9250 on F1. It is
+reported because it is the number most readers expect, but balanced accuracy is
+the one to compare on.
+
+## Table 2 — `publication_table_panel`
+
+**Indigenous American accuracy by reference panel, both callers, both
+densities.** Best panel per arm × cohort × metric in bold. Source:
+`results/tables/publication_table_panel.tsv`; the paired Wilcoxon tests against
+the HGDP baseline are in `publication_table_panel_vs_baseline.tsv`.
+
+Note that the precision column often picks a different winner from the other
+four. A panel that makes the caller conservative — PEL + EAS for FLARE, for
+instance — calls Indigenous American ancestry less often, so it is right more
+often when it does, at a large cost in recall. Read precision together with
+recall, or read the F1 and balanced-accuracy columns.
+
+---
+
+## Still to make
+
+- **A confusion matrix for PEL + EAS against HGDP.** Indigenous American recall
+  falls under PEL + EAS while African recall rises more than under any other
+  panel (+0.0062 Brazilian-like, +0.0193 Mexican-like at whole-genome density),
+  which says the lost Indigenous American calls are going to African rather than
+  European. Showing that directly needs the false positives broken down by the
+  true class they came from, which the pooled summary does not carry — it is a
+  rescoring job on the cluster, not a plotting job.
+- **A common-site RFMix against FLARE comparison**, intersecting the two callers'
+  call sets before scoring. Until this exists, the caller comparison is
+  directional only.
+- **Runtime.** FLARE's 484 cells finished in far less wall time than RFMix's,
+  which is a real argument for FLARE that none of these figures captures. Pull
+  the per-task elapsed times out of `sacct` and add a panel.

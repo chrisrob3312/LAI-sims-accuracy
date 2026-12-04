@@ -176,10 +176,17 @@ def derive(method, density, cohort, r):
         "share":     (tp + fn) / t["n"] if t["n"] else None,
         "overall_accuracy": t["tp"] / t["n"] if t["n"] else None,
         "specificity": None, "fpr": None, "bal_acc": None, "tn": None,
+        "accuracy": None,
     }
     if t["ok"]:
         tn = t["n"] - tp - fp - fn
         out["tn"] = tn
+        # One-vs-rest per-site accuracy: the share of ALL calls this ancestry
+        # gets right, counting correct rejections. Useful as a per-ancestry
+        # companion to the arm-wide number, but for a rare ancestry it is
+        # dominated by true negatives and runs close to 1 whatever happens --
+        # balanced accuracy is the prevalence-free summary to compare on.
+        out["accuracy"] = (tp + tn) / t["n"] if t["n"] else None
         if tn + fp:
             out["specificity"] = tn / (tn + fp)
             out["fpr"] = fp / (tn + fp)
@@ -207,7 +214,7 @@ def write_full():
                   "precision", "precision_lo", "precision_hi",
                   "f1", "f1_lo", "f1_hi",
                   "specificity", "false_positive_rate", "balanced_accuracy",
-                  "arm_per_site_accuracy"]
+                  "per_site_accuracy_one_vs_rest", "arm_per_site_accuracy"]
     n = 0
     with open(OUT_T / "publication_table_full.tsv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fieldnames, delimiter="\t")
@@ -240,6 +247,7 @@ def write_full():
                 specificity=f4(m["specificity"]),
                 false_positive_rate=f4(m["fpr"]),
                 balanced_accuracy=f4(m["bal_acc"]),
+                per_site_accuracy_one_vs_rest=f4(m["accuracy"]),
                 arm_per_site_accuracy=f4(m["overall_accuracy"]),
             )); n += 1
     print(f"wrote {OUT_T / 'publication_table_full.tsv'} ({n} rows)")
@@ -284,44 +292,63 @@ def write_overall():
 
 # ------------------------------------------------- headline per-ancestry table
 HEADLINE_PANEL = "NAT_HOMOG"      # the best-performing panel for RFMix
-HEADLINE_METHOD = "RFMix"
+
+# The four arms, in the order the rendered tables band them.
+ARMS = [("RFMix", "WGS",      "RFMix  ·  whole-genome sequencing"),
+        ("RFMix", "GSA_chip", "RFMix  ·  genotyping array (Illumina GSA, unimputed)"),
+        ("FLARE", "WGS",      "FLARE  ·  whole-genome sequencing"),
+        ("FLARE", "GSA_chip", "FLARE  ·  genotyping array (Illumina GSA, unimputed)")]
+
+# Reference panels grouped by what they do to the HGDP baseline: the first
+# four keep those genomes and add to them, the last two replace them.
+PANEL_RENDER = ["NAT_HGDP", "NAT_HGDPMXB", "NAT_HGDPMXB_FULL", "NAT_HOMOG",
+                "NAT_PEL", "NAT_PEL_EAS"]
+PANEL_SHORT = {"NAT_HGDP": "HGDP  (n=31)",
+               "NAT_HGDPMXB": "+ 25 MXB  (n=56)",
+               "NAT_HGDPMXB_FULL": "+ 50 MXB  (n=81)",
+               "NAT_HOMOG": "Homogeneous Q≥0.94  (n=88)",
+               "NAT_PEL": "PEL only  (n=86)",
+               "NAT_PEL_EAS": "PEL + EAS only  (n=587)"}
+
+METRICS = ("recall", "precision", "f1", "bal_acc", "accuracy")
+MLABELS = ("Recall", "Prec.", "F1", "Bal. acc.", "Accuracy")
 
 
-def ancestry_rows(method=HEADLINE_METHOD, panel=HEADLINE_PANEL):
-    """One row per (density, cohort, ancestry) for one method and panel."""
-    idx = {(d, c, r["ancestry"]): (m, d, c, r)
-           for m, d, c, r in ALL if m == method and r["panel"] == panel}
+def ancestry_rows(panel=HEADLINE_PANEL):
+    """One row per (method, density, cohort, ancestry) for one panel."""
     out = []
-    for density in ("WGS", "GSA_chip"):
+    for method, density, _ in ARMS:
         for cohort in ("Brazilian-like", "Mexican-like"):
             for anc in ANC_ORDER:
-                hit = idx.get((density, cohort, anc))
+                hit = next(((m, d, c, r) for m, d, c, r in ALL
+                            if m == method and d == density and c == cohort
+                            and r["panel"] == panel and r["ancestry"] == anc),
+                           None)
                 if hit is None:
                     continue
-                m, d, c, r = hit
-                vals = derive(m, d, c, r)
-                out.append(dict(density=density, cohort=cohort,
-                                ancestry=anc, panel=panel, **vals))
+                out.append(dict(method=method, density=density, cohort=cohort,
+                                ancestry=anc, panel=panel, **derive(*hit)))
     return out
 
 
 def write_ancestry_tsv(rows):
-    fieldnames = ["density", "cohort", "ancestry", "panel", "share_of_genome",
-                  "recall", "precision", "f1", "specificity",
-                  "false_positive_rate", "balanced_accuracy",
-                  "arm_per_site_accuracy"]
+    fieldnames = ["method", "density", "cohort", "ancestry", "panel",
+                  "share_of_genome", "recall", "precision", "f1",
+                  "specificity", "false_positive_rate", "balanced_accuracy",
+                  "per_site_accuracy_one_vs_rest", "arm_per_site_accuracy"]
     with open(OUT_T / "publication_table_ancestry.tsv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fieldnames, delimiter="\t")
         w.writeheader()
         for r in rows:
             w.writerow(dict(
-                density=r["density"], cohort=r["cohort"],
+                method=r["method"], density=r["density"], cohort=r["cohort"],
                 ancestry=ANC_LABEL[r["ancestry"]], panel=r["panel"],
                 share_of_genome=f4(r["share"]),
                 recall=f4(r["recall"]), precision=f4(r["precision"]),
                 f1=f4(r["f1"]), specificity=f4(r["specificity"]),
                 false_positive_rate=f4(r["fpr"]),
                 balanced_accuracy=f4(r["bal_acc"]),
+                per_site_accuracy_one_vs_rest=f4(r["accuracy"]),
                 arm_per_site_accuracy=f4(r["overall_accuracy"]),
             ))
     print(f"wrote {OUT_T / 'publication_table_ancestry.tsv'} ({len(rows)} rows)")
@@ -394,36 +421,6 @@ def write_baseline_tsv():
                 )); n += 1
     print(f"wrote {OUT_T / 'publication_table_panel_vs_baseline.tsv'} ({n} rows)")
 
-
-# ---------------------------------------------------------------- AMR by panel
-def build_amr_rows(method="RFMix"):
-    """One row per (panel, cohort) with both densities side by side, AMR only."""
-    idx = {(m, d, c, r["panel"]): (m, d, c, r)
-           for m, d, c, r in ALL if r["ancestry"] == "NAT" and m == method}
-    out = []
-    for panel_key, panel_lbl in PANEL_ORDER:
-        for cohort in ("Brazilian-like", "Mexican-like"):
-            row = dict(panel=panel_lbl, cohort=cohort)
-            for density, tag in (("WGS", "WGS"), ("GSA_chip", "chip")):
-                hit = idx.get((method, density, cohort, panel_key))
-                v = derive(*hit) if hit else None
-                for metric in ("recall", "precision", "f1", "bal_acc"):
-                    row[f"{tag}_{metric}"] = (v[metric] if v else None)
-            out.append(row)
-    return out
-
-
-def write_amr_tsv(rows):
-    metrics = ("recall", "precision", "f1", "bal_acc")
-    fieldnames = (["panel", "cohort"] +
-                  [f"{t}_{m}" for t in ("WGS", "chip") for m in metrics])
-    with open(OUT_T / "publication_table_amr.tsv", "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=fieldnames, delimiter="\t")
-        w.writeheader()
-        for r in rows:
-            w.writerow({k: (r[k] if k in ("panel", "cohort") else f4(r[k]))
-                        for k in fieldnames})
-    print(f"wrote {OUT_T / 'publication_table_amr.tsv'} ({len(rows)} rows)")
 
 
 # ---------------------------------------------------------------- generic renderer
@@ -528,135 +525,164 @@ def render_table(stem, corner, banners, col_headers, col_w, bands, footer,
     plt.close(fig)
 
 
-# ---------------------------------------------------------------- rendered: by panel
-def render_amr(rows):
-    metrics = ("recall", "precision", "f1", "bal_acc")
-    mlabels = ("Recall", "Prec.", "F1", "Bal. acc.")
-    # best value per (density, cohort, metric)
-    best = {}
-    for tag in ("WGS", "chip"):
-        for cohort in ("Brazilian-like", "Mexican-like"):
-            for metric in metrics:
-                vals = [r[f"{tag}_{metric}"] for r in rows
-                        if r["cohort"] == cohort and r[f"{tag}_{metric}"] is not None]
-                if vals:
-                    best[(tag, cohort, metric)] = max(vals)
-
-    def band(tag):
-        out = []
-        for _, panel_lbl in PANEL_ORDER:
-            br = next((r for r in rows if r["cohort"] == "Brazilian-like"
-                       and r["panel"] == panel_lbl), None)
-            mx = next((r for r in rows if r["cohort"] == "Mexican-like"
-                       and r["panel"] == panel_lbl), None)
-            cells, bold = [panel_lbl], [False]
-            empty = True
-            for cohort, src in (("Brazilian-like", br), ("Mexican-like", mx)):
-                for metric in metrics:
-                    v = src[f"{tag}_{metric}"] if src else None
-                    cells.append(f3(v))
-                    bold.append(v is not None
-                                and best.get((tag, cohort, metric)) == v)
-                    if v is not None:
-                        empty = False
-            if not empty:
-                out.append({"cells": cells, "bold": bold})
-        return out
-
-    render_table(
-        "publication_table_amr",
-        "Indigenous American\n(AMR / NAT) accuracy",
-        [(1, 5, "Brazilian-like cohort  ·  15% NAT", ORANGE),
-         (5, 9, "Mexican-like cohort  ·  50% NAT", TEAL)],
-        ["Reference panel"] + list(mlabels) * 2,
-        [0.20] + [0.10] * 8,
-        [("  Whole-genome sequencing", band("WGS")),
-         ("  Genotyping array (Illumina GSA, unimputed)", band("chip"))],
-        "RFMix v1.5.4 · 30 simulated individuals per cohort · all 22 autosomes · "
-        "pooled over sites and haplotypes · best value per density × cohort × metric in bold orange.\n"
-        "Bal. acc. = (recall + specificity)/2, which unlike precision and F1 does not move with how much "
-        "of the genome the ancestry is. Panel sizes: HGDP 31, PEL 86, PEL+EAS 587, +25 MXB 56, Homog. 88, +50 MXB 81.",
-        fig_w=13.5)
 
 
-# ---------------------------------------------------------------- rendered: by ancestry
-def render_ancestry(rows):
-    metrics = ("recall", "precision", "f1", "bal_acc")
-    mlabels = ("Recall", "Prec.", "F1", "Bal. acc.")
-    idx = {(r["density"], r["cohort"], r["ancestry"]): r for r in rows}
+# ----------------------------------------------- shared row builders
+def _metric_cells(v, flag=None):
+    """Five metric cells for one (arm, cohort) and their bold flags."""
+    cells, bold = [], []
+    for metric in METRICS:
+        x = v[metric] if v else None
+        cells.append(f3(x))
+        bold.append(bool(flag and x is not None and flag(metric, x)))
+    return cells, bold
 
-    def band(density):
-        # Flag only a precision cell that is both the worst in its block and
-        # genuinely low -- that is the base-rate case the footer explains. A
-        # flat "< 0.95" rule also caught Mexican-like EUR at array density,
-        # which is not that story.
-        worst = {}
-        for cohort in ("Brazilian-like", "Mexican-like"):
-            vals = [idx[(density, cohort, a)]["precision"] for a in ANC_ORDER
-                    if (density, cohort, a) in idx
-                    and idx[(density, cohort, a)]["precision"] is not None]
-            if vals and min(vals) < 0.95:
-                worst[cohort] = min(vals)
 
-        out = []
-        for anc in ANC_ORDER:
-            cells = [ANC_SHORT[anc]]
-            bold = [False]
+def _render_banded(stem, corner, row_label_header, row_keys, row_label,
+                   lookup, best_by, footer, fig_w, col0=0.21):
+    """Four arm bands x the given rows, five metrics per cohort.
+
+    lookup(method, density, cohort, row_key) -> metrics dict or None
+    best_by(method, density, cohort) -> {metric: value to bold} or None
+    """
+    bands = []
+    for method, density, band_label in ARMS:
+        best = {c: (best_by(method, density, c) or {})
+                for c in ("Brazilian-like", "Mexican-like")}
+        rows = []
+        for key in row_keys:
+            cells, bold = [row_label(key)], [False]
             empty = True
             for cohort in ("Brazilian-like", "Mexican-like"):
-                r = idx.get((density, cohort, anc))
-                cells.append(f"{r['share']:.1%}" if r else "—")
-                bold.append(False)
-                for metric in metrics:
-                    v = r[metric] if r else None
-                    cells.append(f3(v))
-                    bold.append(metric == "precision" and v is not None
-                                and worst.get(cohort) == v)
-                    if v is not None:
-                        empty = False
+                v = lookup(method, density, cohort, key)
+                c, b = _metric_cells(
+                    v, flag=lambda m, x, _c=cohort: best[_c].get(m) == x)
+                cells += c; bold += b
+                if v:
+                    empty = False
             if not empty:
-                out.append({"cells": cells, "bold": bold})
-        return out
+                rows.append({"cells": cells, "bold": bold})
+        if rows:
+            bands.append((f"  {band_label}", rows))
+
+    n_metrics = len(METRICS)
+    w = (1.0 - col0) / (2 * n_metrics)
+    render_table(
+        stem, corner,
+        [(1, 1 + n_metrics, "Brazilian-like cohort", ORANGE),
+         (1 + n_metrics, 1 + 2 * n_metrics, "Mexican-like cohort", TEAL)],
+        [row_label_header] + list(MLABELS) * 2,
+        [col0] + [w] * (2 * n_metrics),
+        bands, footer, fig_w=fig_w)
+
+
+_METRIC_NOTE = (
+    "Recall = TP/(TP+FN) and specificity = TN/(TN+FP) do not move with how much of the genome an ancestry is; "
+    "balanced accuracy is their mean. Precision = TP/(TP+FP) and F1 do move with it.\n"
+    "Accuracy is the one-vs-rest per-site figure, (TP+TN)/N -- for an ancestry that is a small share of the "
+    "genome it is dominated by correct rejections and sits near 1 whatever happens, so compare on balanced accuracy."
+)
+
+
+# ---------------------------------------------------- rendered: by ancestry
+def render_ancestry(rows):
+    idx = {(r["method"], r["density"], r["cohort"], r["ancestry"]): r
+           for r in rows}
+
+    def lookup(method, density, cohort, anc):
+        return idx.get((method, density, cohort, anc))
+
+    def best_by(method, density, cohort):
+        # Nothing is "best" across ancestries -- they are different problems.
+        return None
 
     acc = {}
-    for density in ("WGS", "GSA_chip"):
+    for method, density, _ in ARMS:
         for cohort in ("Brazilian-like", "Mexican-like"):
-            r = idx.get((density, cohort, "NAT"))
+            r = idx.get((method, density, cohort, "NAT"))
             if r:
-                acc[(density, cohort)] = r["overall_accuracy"]
+                acc[(method, density, cohort)] = r["overall_accuracy"]
 
-    def band_label(density, pretty):
-        bits = [f"{c.split('-')[0]} {acc[(density, c)]:.3f}"
-                for c in ("Brazilian-like", "Mexican-like")
-                if (density, c) in acc]
-        return f"  {pretty}" + (f"   —   per-site accuracy: {', '.join(bits)}"
-                                if bits else "")
-
-    # Quote the error rates from THIS table's panel, not from the baseline one.
-    def _fpr(cohort):
-        r = idx.get(("WGS", cohort, "AFR"))
-        return None if r is None else r["fpr"]
-
-    fb, fm = _fpr("Brazilian-like"), _fpr("Mexican-like")
-    rates = (f"({fm:.2%} against {fb:.2%}) " if fb is not None and fm is not None else "")
-
-    render_table(
+    render_table_wrapper = _render_banded(
         "publication_table_ancestry",
         "Accuracy by\nancestry",
-        [(1, 6, "Brazilian-like cohort", ORANGE),
-         (6, 11, "Mexican-like cohort", TEAL)],
-        ["Ancestry"] + (["% genome"] + list(mlabels)) * 2,
-        [0.12] + [0.088] * 10,
-        [(band_label("WGS", "Whole-genome sequencing"), band("WGS")),
-         (band_label("GSA_chip", "Genotyping array (Illumina GSA, unimputed)"),
-          band("GSA_chip"))],
-        "RFMix v1.5.4 on the homogeneous reference panel (88 Indigenous American genomes) · "
-        "30 simulated individuals per cohort · all 22 autosomes.\n"
-        "The bold precision cells are the base-rate effect, not a worse caller: at whole-genome density the "
-        f"Mexican-like run makes FEWER African errors per non-African call {rates}than the Brazilian-like one,\n"
-        "but African ancestry is 5% of that genome instead of 25%, so a larger share of its African calls are wrong. "
-        "Recall, specificity and balanced accuracy do not move with prevalence; precision and F1 do.",
-        fig_w=14.5)
+        "Ancestry", ANC_ORDER, lambda a: ANC_SHORT[a],
+        lookup, best_by,
+        "All four arms on the homogeneous reference panel (88 Indigenous American genomes) · RFMix v1.5.4 and "
+        "FLARE · 30 simulated individuals per cohort · all 22 autosomes.\n" + _METRIC_NOTE + "\n"
+        "Genome shares: Brazilian-like NAT 14.9%, EUR 60.3%, AFR 24.8%; Mexican-like NAT 50.5%, EUR 44.3%, AFR 5.2%. "
+        "RFMix and FLARE are NOT scored on the same sites (see the caption file).",
+        fig_w=15.5)
+    return render_table_wrapper
+
+
+# -------------------------------------------------------- rendered: by panel
+def render_panel(method_rows):
+    idx = {(r["method"], r["density"], r["cohort"], r["panel_key"]): r
+           for r in method_rows}
+
+    def lookup(method, density, cohort, panel):
+        return idx.get((method, density, cohort, panel))
+
+    def best_by(method, density, cohort):
+        out = {}
+        for metric in METRICS:
+            vals = [idx[(method, density, cohort, p)][metric]
+                    for p in PANEL_RENDER
+                    if (method, density, cohort, p) in idx
+                    and idx[(method, density, cohort, p)][metric] is not None]
+            if vals:
+                out[metric] = max(vals)
+        return out
+
+    return _render_banded(
+        "publication_table_panel",
+        "Indigenous American\n(AMR / NAT) accuracy",
+        "Reference panel", PANEL_RENDER, lambda p: PANEL_SHORT[p],
+        lookup, best_by,
+        "Indigenous American ancestry only · RFMix v1.5.4 and FLARE · 30 simulated individuals per cohort · "
+        "all 22 autosomes · best panel per arm × cohort × metric in bold orange.\n"
+        "The first four panels KEEP the 31 HGDP genomes and add to them; the last two REPLACE them. "
+        "+ 50 MXB is Brazilian-like only -- its extra MXB genomes are the Mexican-like cohort's own donors.\n" +
+        _METRIC_NOTE,
+        fig_w=15.5)
+
+
+def panel_rows():
+    """One row per (method, density, cohort, panel) for Indigenous American."""
+    out = []
+    for method, density, _ in ARMS:
+        for cohort in ("Brazilian-like", "Mexican-like"):
+            for panel in PANEL_RENDER:
+                hit = next(((m, d, c, r) for m, d, c, r in ALL
+                            if m == method and d == density and c == cohort
+                            and r["panel"] == panel and r["ancestry"] == "NAT"),
+                           None)
+                if hit is None:
+                    continue
+                out.append(dict(method=method, density=density, cohort=cohort,
+                                panel_key=panel, **derive(*hit)))
+    return out
+
+
+def write_panel_tsv(rows):
+    fieldnames = ["method", "density", "cohort", "panel_key", "panel_label",
+                  "recall", "precision", "f1", "specificity",
+                  "balanced_accuracy", "per_site_accuracy_one_vs_rest"]
+    with open(OUT_T / "publication_table_panel.tsv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=fieldnames, delimiter="\t")
+        w.writeheader()
+        for r in rows:
+            w.writerow(dict(
+                method=r["method"], density=r["density"], cohort=r["cohort"],
+                panel_key=r["panel_key"],
+                panel_label=PANEL_LABEL.get(r["panel_key"], r["panel_key"]),
+                recall=f4(r["recall"]), precision=f4(r["precision"]),
+                f1=f4(r["f1"]), specificity=f4(r["specificity"]),
+                balanced_accuracy=f4(r["bal_acc"]),
+                per_site_accuracy_one_vs_rest=f4(r["accuracy"]),
+            ))
+    print(f"wrote {OUT_T / 'publication_table_panel.tsv'} ({len(rows)} rows)")
 
 
 if __name__ == "__main__":
@@ -669,6 +695,6 @@ if __name__ == "__main__":
     anc = ancestry_rows()
     write_ancestry_tsv(anc)
     render_ancestry(anc)
-    amr = build_amr_rows()
-    write_amr_tsv(amr)
-    render_amr(amr)
+    pan = panel_rows()
+    write_panel_tsv(pan)
+    render_panel(pan)
