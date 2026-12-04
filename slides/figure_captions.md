@@ -150,13 +150,16 @@ recall, or read the F1 and balanced-accuracy columns.
 
 ## Still to make
 
-- **A confusion matrix for PEL + EAS against HGDP.** Indigenous American recall
-  falls under PEL + EAS while African recall rises more than under any other
-  panel (+0.0062 Brazilian-like, +0.0193 Mexican-like at whole-genome density),
-  which says the lost Indigenous American calls are going to African rather than
-  European. Showing that directly needs the false positives broken down by the
-  true class they came from, which the pooled summary does not carry — it is a
-  rescoring job on the cluster, not a plotting job.
+- **A confusion matrix for PEL + EAS against the baseline.** Decomposing the
+  extra errors from pooled counts: in the Brazilian-like cohort the 1.08M
+  additional missed Indigenous American sites are absorbed almost entirely as
+  African false positives (+1.58M) while European false positives fall; in the
+  Mexican-like cohort they split, the larger share going to European (+1.82M
+  against +1.24M). Honorato-Mauer et al. 2025, measuring it directly, report
+  that miscalls most often call European at true Indigenous American sites.
+  Our decomposition is indirect — pooled counts, not a confusion matrix — so it
+  is a lead, not a result. Settling it needs the false positives broken down by
+  the true class they came from, which is a rescoring job on the cluster.
 - **A common-site RFMix against FLARE comparison**, intersecting the two callers'
   call sets before scoring. Until this exists, the caller comparison is
   directional only.

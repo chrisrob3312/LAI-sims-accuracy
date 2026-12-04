@@ -249,11 +249,14 @@ children.push(bullet([
    "Reference size without ancestry match is not merely unhelpful, it is actively harmful."],
 ]));
 children.push(bullet([
-  ["The misassignment goes to African, not European. ", { b: true }],
-  ["Under PEL + EAS, Indigenous American recall falls while African recall rises more than under any other " +
-   "panel (+0.0062 Brazilian-like, +0.0193 Mexican-like at whole-genome density). Worth stating plainly, " +
-   "because the expected failure mode in Latin American cohorts is the Indigenous American / East Asian " +
-   "boundary."],
+  ["Where the lost Indigenous American calls go differs by cohort. ", { b: true }],
+  ["Decomposing the extra errors under PEL + EAS against the baseline: in the Brazilian-like cohort the " +
+   "1.08M additional missed Indigenous American sites are absorbed almost entirely as African false " +
+   "positives (+1.58M), while European false positives actually fall; in the Mexican-like cohort they " +
+   "split, with the larger share going to European (+1.82M against +1.24M). Honorato-Mauer et al. 2025, " +
+   "measuring this directly, report that miscalls most often call European at true Indigenous American " +
+   "sites. Our decomposition is indirect — it comes from pooled counts, not a confusion matrix — so treat " +
+   "it as a lead, not a result, until the confusion matrix is computed."],
 ]));
 children.push(bullet([
   ["Adding Mexican Biobank genomes helps both cohorts, by a little. ", { b: true }],
@@ -392,6 +395,33 @@ children.push(...img("slides/tables/publication_table_ancestry.png", 402,
   "Table 2. Accuracy by ancestry, both callers, both densities, on the homogeneous panel. Genome shares: " +
   "Brazilian-like NAT 14.9%, EUR 60.3%, AFR 24.8%; Mexican-like NAT 50.5%, EUR 44.3%, AFR 5.2%."));
 
+children.push(h2("5.5 Comparison with Honorato-Mauer et al. 2025"));
+children.push(p(
+  "That paper reports ancestry-specific accuracy as true positive rate means — TPR is recall, but a mean " +
+  "over strata, not the pooled value. Scored the same way, our numbers agree with its published ranges: " +
+  "Brazilian-like Indigenous American TPR is 0.9246 against its 88–94%, European 0.9846 against 96–99%, " +
+  "African 0.9776 just below its 98–99%. The Mexican-like cohort sits outside those ranges in both " +
+  "directions, which is expected: its models were all Brazilian-like in composition."));
+children.push(...img("slides/tables/publication_table_tpr.png", 300,
+  "Table 3. True positive rate in the Honorato-Mauer convention (mean over chromosome × haplotype strata) " +
+  "with the pooled value beside it, and the published ranges from Honorato-Mauer J et al., Am J Hum Genet " +
+  "2025;112(2):224–234 (PMID 39753130). A mean outside the published range is bold."));
+children.push(rich([
+  ["A metric result worth reporting in its own right. ", { b: true }],
+  ["The mean over strata is biased low for a rare ancestry, and the bias tracks that ancestry's share of " +
+   "the genome almost perfectly. Mean minus pooled TPR, RFMix at whole-genome density: −0.0005 at 60.3% of " +
+   "the genome, −0.0009 at 50.5%, −0.0031 at 44.3%, −0.0118 at 24.8%, −0.0194 at 14.9% and −0.0633 at " +
+   "5.2%, with the between-stratum SD rising from 0.021 to 0.233 across the same range. A rare ancestry " +
+   "leaves many chromosome × haplotype strata holding few of its sites; those strata have noisy recall and " +
+   "an unweighted mean gives them full weight."],
+], { after: 120 }));
+children.push(p(
+  "So the two conventions are biased in the same direction for the same cohorts, by different mechanisms: " +
+  "precision and F1 through the base rate, mean TPR through low-count strata. Part of the reduced " +
+  "Indigenous American accuracy reported across this literature is therefore a property of how the metric " +
+  "is computed in a cohort where Indigenous American ancestry is the minority, not only of the inference. " +
+  "Pooled TPR and balanced accuracy are free of both effects and should be reported alongside.", { after: 200 }));
+
 children.push(new Paragraph({ children: [new PageBreak()] }));
 
 children.push(h1("6. Discussion"));
@@ -473,6 +503,13 @@ children.push(bullet([
   ["It is a worked example of an upstream strand-handling choice producing a plausible, publishable-looking " +
    "and entirely artefactual reference-panel effect, caught only because the pipeline was rebuilt and " +
    "re-run. Few papers report that. It needs the confirmatory tests in §7 before it can be claimed."],
+]));
+children.push(bullet([
+  ["Two of the three conventions in common use penalise a minority ancestry for being a minority. ", { b: true }],
+  ["F1 and precision through the base rate, and the mean-over-strata TPR through low-count strata (§5.5). " +
+   "Both make the same cohort look worse at the same ancestry, which is one reason the field's Indigenous " +
+   "American accuracy figures may read lower than the inference itself warrants. A short, concrete methods " +
+   "contribution that costs a paragraph and a supplementary table."],
 ]));
 children.push(bullet([
   ["State the prevalence result explicitly. ", { b: true }],

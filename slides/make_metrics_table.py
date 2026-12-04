@@ -169,10 +169,23 @@ def derive(method, density, cohort, r):
     """
     tp, fp, fn = int(r["tp"]), int(r["fp"]), int(r["fn"])
     t = TOT[(method, density, cohort, r["panel"])]
+    def _f(key):
+        v = r.get(key, "")
+        return float(v) if v not in ("", "NA", None) else None
+
     out = {
         "recall":    float(r["weighted_recall"]),
         "precision": float(r["weighted_precision"]),
         "f1":        float(r["weighted_f1"]),
+        # Honorato-Mauer et al. 2025 (AJHG, PMID 39753130) report ancestry-
+        # specific accuracy as TRUE POSITIVE RATE MEANS. TPR is recall, but
+        # a mean over strata is not the pooled value: pooling weights a
+        # haplotype-chromosome by how many sites of that ancestry it carries,
+        # a mean does not. Both are reported so our numbers can be put next
+        # to hers without a unit mismatch.
+        "tpr_mean":  _f("macro_mean_recall_hapchr"),
+        "tpr_sd":    _f("macro_sd_recall_hapchr"),
+        "n_strata":  _f("n_hapchr_strata"),
         "share":     (tp + fn) / t["n"] if t["n"] else None,
         "overall_accuracy": t["tp"] / t["n"] if t["n"] else None,
         "specificity": None, "fpr": None, "bal_acc": None, "tn": None,
@@ -685,6 +698,83 @@ def write_panel_tsv(rows):
     print(f"wrote {OUT_T / 'publication_table_panel.tsv'} ({len(rows)} rows)")
 
 
+# ------------------------------------------- rendered: Honorato-Mauer TPR
+# Published ranges from the abstract of Honorato-Mauer et al. 2025, AJHG
+# 112(2):224-234, PMID 39753130, doi:10.1016/j.ajhg.2024.12.005 -- "true
+# positive rate means for AMR ranging from 88% to 94%, EUR from 96% to 99%,
+# and AFR from 98% to 99%" across her 2- and 3-way models.
+HM_RANGE = {"NAT": "88-94%", "EUR": "96-99%", "AFR": "98-99%"}
+
+
+def render_tpr(rows):
+    """TPR in the convention Jessica's paper reports, with her ranges beside it."""
+    idx = {(r["method"], r["density"], r["cohort"], r["ancestry"]): r for r in rows}
+
+    bands = []
+    for method, density, band_label in ARMS:
+        body = []
+        for anc in ANC_ORDER:
+            cells = [ANC_SHORT[anc], HM_RANGE.get(anc, "—")]
+            bold = [False, False]
+            empty = True
+            for cohort in ("Brazilian-like", "Mexican-like"):
+                r = idx.get((method, density, cohort, anc))
+                if r is None or r["tpr_mean"] is None:
+                    cells += ["—", "—", "—"]; bold += [False] * 3
+                    continue
+                empty = False
+                inside = HM_RANGE.get(anc)
+                lo, hi = (float(x.strip("%")) / 100 for x in inside.split("-")) \
+                    if inside and "-" in inside else (None, None)
+                cells += [f"{r['tpr_mean']:.4f}",
+                          f"±{r['tpr_sd']:.4f}",
+                          f"{r['recall']:.4f}"]
+                # flag a mean that falls outside her published range
+                bold += [lo is not None and not (lo <= r["tpr_mean"] <= hi),
+                         False, False]
+            if not empty:
+                body.append({"cells": cells, "bold": bold})
+        if body:
+            bands.append((f"  {band_label}", body))
+
+    render_table(
+        "publication_table_tpr",
+        "True positive rate\n(Honorato-Mauer convention)",
+        [(2, 5, "Brazilian-like cohort", ORANGE),
+         (5, 8, "Mexican-like cohort", TEAL)],
+        ["Ancestry", "Published\nrange", "TPR mean", "SD", "TPR pooled",
+         "TPR mean", "SD", "TPR pooled"],
+        [0.13, 0.13] + [(1.0 - 0.26) / 6] * 6,
+        bands,
+        "Homogeneous reference panel · 30 simulated individuals per cohort · all 22 autosomes.\n"
+        "TPR mean is the mean over (chromosome × haplotype) strata, the convention Honorato-Mauer et al. 2025 "
+        "report; TPR pooled weights each stratum by how many sites of that ancestry it carries. They differ most "
+        "for an ancestry with few sites per stratum.\n"
+        "Published range: Honorato-Mauer J et al., Am J Hum Genet 2025;112(2):224-234 (PMID 39753130, "
+        "doi:10.1016/j.ajhg.2024.12.005), across her 2- and 3-way models. A mean outside that range is bold.",
+        fig_w=14.0)
+
+
+def write_tpr_tsv(rows):
+    fieldnames = ["method", "density", "cohort", "ancestry", "panel",
+                  "tpr_mean_per_stratum", "tpr_sd_per_stratum", "n_strata",
+                  "tpr_pooled", "honorato_mauer_2025_published_range"]
+    with open(OUT_T / "publication_table_tpr.tsv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=fieldnames, delimiter="\t")
+        w.writeheader()
+        for r in rows:
+            w.writerow(dict(
+                method=r["method"], density=r["density"], cohort=r["cohort"],
+                ancestry=ANC_LABEL[r["ancestry"]], panel=r["panel"],
+                tpr_mean_per_stratum=f4(r["tpr_mean"]),
+                tpr_sd_per_stratum=f4(r["tpr_sd"]),
+                n_strata=("" if r["n_strata"] is None else int(r["n_strata"])),
+                tpr_pooled=f4(r["recall"]),
+                honorato_mauer_2025_published_range=HM_RANGE.get(r["ancestry"], ""),
+            ))
+    print(f"wrote {OUT_T / 'publication_table_tpr.tsv'} ({len(rows)} rows)")
+
+
 if __name__ == "__main__":
     if not ALL:
         raise SystemExit("no accuracy_summary.tsv found under results/ -- nothing to do")
@@ -695,6 +785,8 @@ if __name__ == "__main__":
     anc = ancestry_rows()
     write_ancestry_tsv(anc)
     render_ancestry(anc)
+    write_tpr_tsv(anc)
+    render_tpr(anc)
     pan = panel_rows()
     write_panel_tsv(pan)
     render_panel(pan)
