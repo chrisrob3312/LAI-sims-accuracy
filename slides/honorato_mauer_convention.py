@@ -206,6 +206,28 @@ def main():
               f"{r['panel']:18}{r['ancestry']:5}"
               f"{r['tpr_mean'] + ' (' + r['tpr_sd'] + ')':>24}{hm:>18}")
 
+    # The comparison Christina's Mexican Biobank claim rests on, isolated:
+    # does a panel that ADDS to the HGDP baseline beat it, on the published
+    # unit and test? Written out on its own so it can be cited directly.
+    IMPROVE = [("NAT_HGDP", "NAT_HGDPMXB"), ("NAT_HGDP", "NAT_HGDPMXB_FULL"),
+               ("NAT_HGDP", "NAT_HOMOG")]
+    imp = [r for r in test_rows if r["ancestry"] == "AMR"
+           and (r["group1"], r["group2"]) in IMPROVE]
+    if imp:
+        with open(OUT / "honorato_mauer_improvement.tsv", "w", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=list(imp[0]), delimiter="\t")
+            w.writeheader()
+            for r in imp:
+                w.writerow(r)
+        gain = sum(1 for r in imp
+                   if r["p_adj_signif"] != "ns" and float(r["mean_difference"]) > 0)
+        rf = [r for r in imp if r["method"] == "RFMix"]
+        rf_gain = sum(1 for r in rf
+                      if r["p_adj_signif"] != "ns" and float(r["mean_difference"]) > 0)
+        print(f"\nwrote {OUT / 'honorato_mauer_improvement.tsv'} ({len(imp)} rows)")
+        print(f"  significant improvements over HGDP: {gain} of {len(imp)} overall, "
+              f"{rf_gain} of {len(rf)} for RFMix")
+
     print("\nPanel comparisons that survive her test on her unit "
           "(AMR, RFMix, BH-adjusted):")
     any_sig = False
