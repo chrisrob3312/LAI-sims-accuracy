@@ -172,6 +172,14 @@ F. LAI SIMULATION + ACCURACY   publication stages 4-6, chained to 4a
       failing a command, so `|| true` does not catch it, and 2>/dev/null
       throws the message away. The Brazilian-like tables were not written
       although all 264 of its combos were done.
+    - finalize_pilot (3 Dec, third fix): it pushes with fetch + merge -X ours,
+      not `pull --rebase --autostash`. This cluster's git has no --autostash
+      (it passes the flag to fetch: "unknown option `autostash'"), so every
+      attempt failed before fetching and NO finalize job has ever pushed from
+      here -- the Brazilian-like tables reached the branch only because they
+      were pushed by hand. A pipeline's status is its last command's, so
+      `git pull ... | tail -5` also reported success whatever git did. In a
+      merge, -X ours keeps the commit just made: the fresh tables.
     - finalize_pilot (2 Dec, second fix): the precheck verifies git's
       user.name and user.email. Job 3801033 scored all 132 Brazilian-like
       combos at both densities and then died at step 4/4 on "empty ident
