@@ -186,6 +186,9 @@ def derive(method, density, cohort, r):
         "tpr_mean":  _f("macro_mean_recall_hapchr"),
         "tpr_sd":    _f("macro_sd_recall_hapchr"),
         "n_strata":  _f("n_hapchr_strata"),
+        # the block bootstrap's interval on the POOLED recall (B = 1,000)
+        "recall_lo": _f("recall_lo"),
+        "recall_hi": _f("recall_hi"),
         "share":     (tp + fn) / t["n"] if t["n"] else None,
         "overall_accuracy": t["tp"] / t["n"] if t["n"] else None,
         "specificity": None, "fpr": None, "bal_acc": None, "tn": None,
@@ -438,7 +441,7 @@ def write_baseline_tsv():
 
 # ---------------------------------------------------------------- generic renderer
 def render_table(stem, corner, banners, col_headers, col_w, bands, footer,
-                 fig_w=13.0):
+                 fig_w=13.0, row_h=1.0):
     """Draw a banded table and save it as PNG and SVG.
 
     corner      text for the top-left cell, spanning the label columns
@@ -461,7 +464,7 @@ def render_table(stem, corner, banners, col_headers, col_w, bands, footer,
     n_data = sum(len(rs) for _, rs in bands)
     heights = [HEAD1, HEAD2]
     for _, rs in bands:
-        heights += [BANDH] + [1.0] * len(rs)
+        heights += [BANDH] + [row_h] * len(rs)
     unit = 1.0 / sum(heights)
     heights = [h * unit for h in heights]
     top = [1.0 - sum(heights[:i]) for i in range(len(heights) + 1)]
@@ -469,7 +472,7 @@ def render_table(stem, corner, banners, col_headers, col_w, bands, footer,
     def y(i):
         return top[i] - heights[i]
 
-    fig_h = 0.40 * (n_data + 1.5 * len(bands) + 2.5) + 1.3
+    fig_h = 0.40 * (n_data * row_h + 1.5 * len(bands) + 2.5) + 1.3
     fig, ax = plt.subplots(figsize=(fig_w, fig_h), dpi=200)
     ax.set_xlim(0, 1); ax.set_ylim(-0.03, 1.02); ax.axis("off")
 
@@ -710,6 +713,25 @@ def render_tpr(rows):
     """TPR in the convention Jessica's paper reports, with her ranges beside it."""
     idx = {(r["method"], r["density"], r["cohort"], r["ancestry"]): r for r in rows}
 
+    def ci_mean(r):
+        """Normal-approximation 95% interval on the mean over strata.
+
+        Not a bootstrap: the summary carries the SD and the stratum count, so
+        the interval is mean +/- 1.96 * SD / sqrt(n). Labelled as such,
+        because the pooled interval beside it IS a block bootstrap and the
+        two are not the same kind of object.
+        """
+        if r["tpr_mean"] is None or r["tpr_sd"] is None or not r["n_strata"]:
+            return "—"
+        se = r["tpr_sd"] / (r["n_strata"] ** 0.5)
+        return (f"{r['tpr_mean']:.4f}\n"
+                f"({r['tpr_mean'] - 1.96 * se:.4f}–{r['tpr_mean'] + 1.96 * se:.4f})")
+
+    def ci_pooled(r):
+        if r["recall_lo"] is None or r["recall_hi"] is None:
+            return f"{r['recall']:.4f}"
+        return f"{r['recall']:.4f}\n({r['recall_lo']:.4f}–{r['recall_hi']:.4f})"
+
     bands = []
     for method, density, band_label in ARMS:
         body = []
@@ -720,18 +742,19 @@ def render_tpr(rows):
             for cohort in ("Brazilian-like", "Mexican-like"):
                 r = idx.get((method, density, cohort, anc))
                 if r is None or r["tpr_mean"] is None:
-                    cells += ["—", "—", "—"]; bold += [False] * 3
+                    cells += ["—", "—"]; bold += [False] * 2
                     continue
                 empty = False
                 inside = HM_RANGE.get(anc)
                 lo, hi = (float(x.strip("%")) / 100 for x in inside.split("-")) \
                     if inside and "-" in inside else (None, None)
-                cells += [f"{r['tpr_mean']:.4f}",
-                          f"±{r['tpr_sd']:.4f}",
-                          f"{r['recall']:.4f}"]
-                # flag a mean that falls outside her published range
-                bold += [lo is not None and not (lo <= r["tpr_mean"] <= hi),
-                         False, False]
+                cells += [ci_mean(r), ci_pooled(r)]
+                # flag a mean whose interval sits wholly outside her range
+                se = r["tpr_sd"] / (r["n_strata"] ** 0.5) if r["n_strata"] else 0
+                out = (lo is not None
+                       and (r["tpr_mean"] + 1.96 * se < lo
+                            or r["tpr_mean"] - 1.96 * se > hi))
+                bold += [out, False]
             if not empty:
                 body.append({"cells": cells, "bold": bold})
         if body:
@@ -739,37 +762,49 @@ def render_tpr(rows):
 
     render_table(
         "publication_table_tpr",
-        "True positive rate\n(Honorato-Mauer convention)",
-        [(2, 5, "Brazilian-like cohort", ORANGE),
-         (5, 8, "Mexican-like cohort", TEAL)],
-        ["Ancestry", "Published\nrange", "TPR mean", "SD", "TPR pooled",
-         "TPR mean", "SD", "TPR pooled"],
-        [0.13, 0.13] + [(1.0 - 0.26) / 6] * 6,
+        "True positive\nrate",
+        [(2, 4, "Brazilian-like cohort", ORANGE),
+         (4, 6, "Mexican-like cohort", TEAL)],
+        ["Ancestry", "Published\nrange",
+         "TPR mean over strata\n(95% CI)", "TPR pooled\n(95% CI)",
+         "TPR mean over strata\n(95% CI)", "TPR pooled\n(95% CI)"],
+        [0.10, 0.10] + [0.20] * 4,
         bands,
         "Homogeneous reference panel · 30 simulated individuals per cohort · all 22 autosomes.\n"
-        "TPR mean is the mean over (chromosome × haplotype) strata, the convention Honorato-Mauer et al. 2025 "
-        "report; TPR pooled weights each stratum by how many sites of that ancestry it carries. They differ most "
-        "for an ancestry with few sites per stratum.\n"
-        "Published range: Honorato-Mauer J et al., Am J Hum Genet 2025;112(2):224-234 (PMID 39753130, "
-        "doi:10.1016/j.ajhg.2024.12.005), across her 2- and 3-way models. A mean outside that range is bold.",
-        fig_w=14.0)
+        "TPR mean over strata is the convention Honorato-Mauer et al. 2025 report, with a normal-approximation\n"
+        "interval: mean ± 1.96 · SD/√n over the 1,177–1,320 (chromosome × haplotype) strata. TPR pooled weights each\n"
+        "stratum by how many sites of that ancestry it carries, with the block-bootstrap interval (B = 1,000,\n"
+        "seed 20261010). The two intervals are different objects and are labelled separately.\n"
+        "Published range: Honorato-Mauer J et al., Am J Hum Genet 2025;112(2):224-234 (PMID 39753130,\n"
+        "doi:10.1016/j.ajhg.2024.12.005). That paper reports ranges across its 2- and 3-way models, not a single\n"
+        "mean per ancestry, so there is no published point estimate to set beside ours. A mean whose interval\n"
+        "falls wholly outside the published range is bold.",
+        fig_w=11.0, row_h=1.55)
 
 
 def write_tpr_tsv(rows):
     fieldnames = ["method", "density", "cohort", "ancestry", "panel",
                   "tpr_mean_per_stratum", "tpr_sd_per_stratum", "n_strata",
-                  "tpr_pooled", "honorato_mauer_2025_published_range"]
+                  "tpr_mean_ci_lo", "tpr_mean_ci_hi",
+                  "tpr_pooled", "tpr_pooled_ci_lo", "tpr_pooled_ci_hi",
+                  "honorato_mauer_2025_published_range"]
     with open(OUT_T / "publication_table_tpr.tsv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fieldnames, delimiter="\t")
         w.writeheader()
         for r in rows:
+            se = (r["tpr_sd"] / (r["n_strata"] ** 0.5)
+                  if r["tpr_sd"] is not None and r["n_strata"] else None)
             w.writerow(dict(
                 method=r["method"], density=r["density"], cohort=r["cohort"],
                 ancestry=ANC_LABEL[r["ancestry"]], panel=r["panel"],
                 tpr_mean_per_stratum=f4(r["tpr_mean"]),
                 tpr_sd_per_stratum=f4(r["tpr_sd"]),
                 n_strata=("" if r["n_strata"] is None else int(r["n_strata"])),
+                tpr_mean_ci_lo=f4(None if se is None else r["tpr_mean"] - 1.96 * se),
+                tpr_mean_ci_hi=f4(None if se is None else r["tpr_mean"] + 1.96 * se),
                 tpr_pooled=f4(r["recall"]),
+                tpr_pooled_ci_lo=f4(r["recall_lo"]),
+                tpr_pooled_ci_hi=f4(r["recall_hi"]),
                 honorato_mauer_2025_published_range=HM_RANGE.get(r["ancestry"], ""),
             ))
     print(f"wrote {OUT_T / 'publication_table_tpr.tsv'} ({len(rows)} rows)")

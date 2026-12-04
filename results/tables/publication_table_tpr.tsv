@@ -1,25 +1,25 @@
-method	density	cohort	ancestry	panel	tpr_mean_per_stratum	tpr_sd_per_stratum	n_strata	tpr_pooled	honorato_mauer_2025_published_range
-RFMix	WGS	Brazilian-like	Amerindigenous	NAT_HOMOG	0.9246	0.1713	1180	0.9440	88-94%
-RFMix	WGS	Brazilian-like	European	NAT_HOMOG	0.9846	0.0209	1319	0.9851	96-99%
-RFMix	WGS	Brazilian-like	African	NAT_HOMOG	0.9776	0.0889	1285	0.9894	98-99%
-RFMix	WGS	Mexican-like	Amerindigenous	NAT_HOMOG	0.9542	0.0628	1320	0.9551	88-94%
-RFMix	WGS	Mexican-like	European	NAT_HOMOG	0.9730	0.0323	1320	0.9761	96-99%
-RFMix	WGS	Mexican-like	African	NAT_HOMOG	0.9193	0.2328	884	0.9826	98-99%
-RFMix	GSA_chip	Brazilian-like	Amerindigenous	NAT_HOMOG	0.8923	0.2199	1180	0.9368	88-94%
-RFMix	GSA_chip	Brazilian-like	European	NAT_HOMOG	0.9730	0.0373	1319	0.9754	96-99%
-RFMix	GSA_chip	Brazilian-like	African	NAT_HOMOG	0.9611	0.1132	1284	0.9808	98-99%
-RFMix	GSA_chip	Mexican-like	Amerindigenous	NAT_HOMOG	0.9476	0.0644	1320	0.9499	88-94%
-RFMix	GSA_chip	Mexican-like	European	NAT_HOMOG	0.9515	0.0547	1320	0.9573	96-99%
-RFMix	GSA_chip	Mexican-like	African	NAT_HOMOG	0.8773	0.2739	881	0.9683	98-99%
-FLARE	WGS	Brazilian-like	Amerindigenous	NAT_HOMOG	0.8918	0.2291	1180	0.9368	88-94%
-FLARE	WGS	Brazilian-like	European	NAT_HOMOG	0.9810	0.0255	1319	0.9815	96-99%
-FLARE	WGS	Brazilian-like	African	NAT_HOMOG	0.9761	0.0974	1285	0.9876	98-99%
-FLARE	WGS	Mexican-like	Amerindigenous	NAT_HOMOG	0.9487	0.0662	1320	0.9515	88-94%
-FLARE	WGS	Mexican-like	European	NAT_HOMOG	0.9726	0.0355	1320	0.9734	96-99%
-FLARE	WGS	Mexican-like	African	NAT_HOMOG	0.9266	0.2265	882	0.9808	98-99%
-FLARE	GSA_chip	Brazilian-like	Amerindigenous	NAT_HOMOG	0.7794	0.3228	1178	0.8894	88-94%
-FLARE	GSA_chip	Brazilian-like	European	NAT_HOMOG	0.9764	0.0335	1319	0.9793	96-99%
-FLARE	GSA_chip	Brazilian-like	African	NAT_HOMOG	0.9473	0.1333	1284	0.9740	98-99%
-FLARE	GSA_chip	Mexican-like	Amerindigenous	NAT_HOMOG	0.9216	0.0844	1320	0.9298	88-94%
-FLARE	GSA_chip	Mexican-like	European	NAT_HOMOG	0.9590	0.0598	1320	0.9664	96-99%
-FLARE	GSA_chip	Mexican-like	African	NAT_HOMOG	0.8242	0.3281	877	0.9454	98-99%
+method	density	cohort	ancestry	panel	tpr_mean_per_stratum	tpr_sd_per_stratum	n_strata	tpr_mean_ci_lo	tpr_mean_ci_hi	tpr_pooled	tpr_pooled_ci_lo	tpr_pooled_ci_hi	honorato_mauer_2025_published_range
+RFMix	WGS	Brazilian-like	Amerindigenous	NAT_HOMOG	0.9246	0.1713	1180	0.9149	0.9344	0.9440	0.9367	0.9511	88-94%
+RFMix	WGS	Brazilian-like	European	NAT_HOMOG	0.9846	0.0209	1319	0.9835	0.9857	0.9851	0.9840	0.9862	96-99%
+RFMix	WGS	Brazilian-like	African	NAT_HOMOG	0.9776	0.0889	1285	0.9728	0.9825	0.9894	0.9885	0.9902	98-99%
+RFMix	WGS	Mexican-like	Amerindigenous	NAT_HOMOG	0.9542	0.0628	1320	0.9508	0.9576	0.9551	0.9517	0.9584	88-94%
+RFMix	WGS	Mexican-like	European	NAT_HOMOG	0.9730	0.0323	1320	0.9713	0.9748	0.9761	0.9746	0.9776	96-99%
+RFMix	WGS	Mexican-like	African	NAT_HOMOG	0.9193	0.2328	884	0.9039	0.9346	0.9826	0.9801	0.9849	98-99%
+RFMix	GSA_chip	Brazilian-like	Amerindigenous	NAT_HOMOG	0.8923	0.2199	1180	0.8797	0.9048	0.9368	0.9294	0.9440	88-94%
+RFMix	GSA_chip	Brazilian-like	European	NAT_HOMOG	0.9730	0.0373	1319	0.9710	0.9750	0.9754	0.9733	0.9773	96-99%
+RFMix	GSA_chip	Brazilian-like	African	NAT_HOMOG	0.9611	0.1132	1284	0.9549	0.9673	0.9808	0.9795	0.9821	98-99%
+RFMix	GSA_chip	Mexican-like	Amerindigenous	NAT_HOMOG	0.9476	0.0644	1320	0.9441	0.9511	0.9499	0.9466	0.9532	88-94%
+RFMix	GSA_chip	Mexican-like	European	NAT_HOMOG	0.9515	0.0547	1320	0.9485	0.9544	0.9573	0.9543	0.9597	96-99%
+RFMix	GSA_chip	Mexican-like	African	NAT_HOMOG	0.8773	0.2739	881	0.8592	0.8954	0.9683	0.9647	0.9716	98-99%
+FLARE	WGS	Brazilian-like	Amerindigenous	NAT_HOMOG	0.8918	0.2291	1180	0.8788	0.9049	0.9368	0.9288	0.9442	88-94%
+FLARE	WGS	Brazilian-like	European	NAT_HOMOG	0.9810	0.0255	1319	0.9797	0.9824	0.9815	0.9801	0.9828	96-99%
+FLARE	WGS	Brazilian-like	African	NAT_HOMOG	0.9761	0.0974	1285	0.9708	0.9815	0.9876	0.9858	0.9893	98-99%
+FLARE	WGS	Mexican-like	Amerindigenous	NAT_HOMOG	0.9487	0.0662	1320	0.9451	0.9523	0.9515	0.9482	0.9549	88-94%
+FLARE	WGS	Mexican-like	European	NAT_HOMOG	0.9726	0.0355	1320	0.9707	0.9745	0.9734	0.9714	0.9753	96-99%
+FLARE	WGS	Mexican-like	African	NAT_HOMOG	0.9266	0.2265	882	0.9117	0.9416	0.9808	0.9764	0.9848	98-99%
+FLARE	GSA_chip	Brazilian-like	Amerindigenous	NAT_HOMOG	0.7794	0.3228	1178	0.7610	0.7978	0.8894	0.8795	0.8987	88-94%
+FLARE	GSA_chip	Brazilian-like	European	NAT_HOMOG	0.9764	0.0335	1319	0.9746	0.9782	0.9793	0.9771	0.9812	96-99%
+FLARE	GSA_chip	Brazilian-like	African	NAT_HOMOG	0.9473	0.1333	1284	0.9400	0.9546	0.9740	0.9717	0.9759	98-99%
+FLARE	GSA_chip	Mexican-like	Amerindigenous	NAT_HOMOG	0.9216	0.0844	1320	0.9170	0.9261	0.9298	0.9258	0.9336	88-94%
+FLARE	GSA_chip	Mexican-like	European	NAT_HOMOG	0.9590	0.0598	1320	0.9558	0.9623	0.9664	0.9632	0.9690	96-99%
+FLARE	GSA_chip	Mexican-like	African	NAT_HOMOG	0.8242	0.3281	877	0.8025	0.8460	0.9454	0.9332	0.9541	98-99%

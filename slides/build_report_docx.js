@@ -139,14 +139,42 @@ children.push(bullet([
   ["Upstream data handling can manufacture a panel effect. ", { b: true }],
   ["The August 2026 pilot found that adding Mexican Biobank genomes to the Brazilian-like cohort's " +
    "reference cost accuracy. After the panel was rebuilt, the same additions help. Two documented input " +
-   "changes explain it (§5.2). Any reference-panel recommendation is conditional on how the panel was built."],
+   "changes explain it (§6.2). Any reference-panel recommendation is conditional on how the panel was built."],
 ]));
 children.push(p(
   "A fourth point is about reporting rather than biology: F1 and precision fall for an ancestry that is a " +
   "small share of the genome even when the caller behaves identically, so cross-cohort comparisons need a " +
-  "prevalence-free metric (§5.4)."));
+  "prevalence-free metric (§6.4)."));
 
-children.push(h1("2. What was simulated"));
+children.push(h1("2. Decisions we would like your view on"));
+children.push(bullet([
+  ["Run the missing 2 × 2 cell(s)? ", { b: true }],
+  ["Two simulated cohorts currently confound Indigenous American ancestry fraction with donor " +
+   "composition, so we cannot say why the Mexican Biobank panel helps (§7.2). Two more runs with the " +
+   "existing models and donor sets would separate them. We think this is the highest-value next run."],
+]));
+children.push(bullet([
+  ["Where does this belong — a section of the Brazilian reference-panel paper, or its own? ", { b: true }],
+  ["Our view in §7.4: as a section, with a bridging analysis that runs local ancestry inference on " +
+   "imputed array data panel by panel, so the imputation and local-ancestry halves make one argument " +
+   "instead of two parallel ones."],
+]));
+children.push(bullet([
+  ["Should the simulation be recalibrated to the target cohort's own ancestry proportions? ", { b: true }],
+  ["The Brazilian-like cohort currently uses 15/60/25 at 12 generations. If the paper's cohort has its " +
+   "own ADMIXTURE proportions and a generations estimate, a recalibrated run is one line of model file."],
+]));
+children.push(bullet([
+  ["How much of the metric discussion (§6.5) to keep? ", { b: true }],
+  ["It is a short methods contribution, not the point of the paper, but it affects how our numbers should " +
+   "be compared with published ones."],
+]));
+children.push(p(
+  "Two analyses are queued and will change parts of §6.3 and §6.1: scoring both callers on their common " +
+  "markers, and a true confusion matrix. Nothing in those sections should be quoted until they land.",
+  { after: 200 }));
+
+children.push(h1("3. What was simulated"));
 children.push(simpleTable([2300, 3200, 3200], ["", "Brazilian-like", "Mexican-like"], [
   ["Ancestry at the pulse (NAT / EUR / AFR)", "0.15 / 0.60 / 0.25", "0.50 / 0.45 / 0.05"],
   ["Measured share of scored calls", "14.9% / 60.3% / 24.8%", "50.5% / 44.3% / 5.2%"],
@@ -162,7 +190,7 @@ children.push(p(
   "first-degree relative (KING ≥ 0.177) in a panel. Simulated haplotypes are passed to the callers in " +
   "true phase.", { after: 200 }));
 
-children.push(h1("3. Reference panels"));
+children.push(h1("4. Reference panels"));
 children.push(p(
   "Every panel shares the same European reference (74 1000 Genomes IBS) and the same African reference " +
   "(72 1000 Genomes YRI); they differ only in the Indigenous American component. The distinction that " +
@@ -189,8 +217,8 @@ children.push(rich([
 
 children.push(new Paragraph({ children: [new PageBreak()] }));
 
-children.push(h1("4. Methods"));
-children.push(h2("4.1 Reference data and phasing"));
+children.push(h1("5. Methods"));
+children.push(h2("5.1 Reference data and phasing"));
 children.push(p(
   "Four whole-genome resources were merged on GRCh38, 4,557 genomes: the harmonized high-coverage " +
   "HGDP + 1000 Genomes release (Koenig et al. 2024, 4,091 genomes after their QC), 50 Mexican Biobank " +
@@ -201,7 +229,7 @@ children.push(p(
   "same super-population. A site was kept if its MAF was at least 0.005 in at least one super-population. " +
   "All 4,557 genomes were phased together with SHAPEIT5 phase_common in 594 chunks of 8 cM with 2 cM " +
   "overlap, then ligated. Duplicates were removed with KING-robust."));
-children.push(h2("4.2 Callers"));
+children.push(h2("5.2 Callers"));
 children.push(p(
   "RFMix v1.5.4 in TrioPhased mode (-e 2, -w 0.2, -n 5, -G at the simulated generation, " +
   "--forward-backward, --use-reference-panels-in-EM), scoring the Viterbi path, on SHAPEIT4's GRCh38 maps. " +
@@ -209,7 +237,7 @@ children.push(p(
   "seed 20261105, on the map the simulation drew its breakpoints from. Array density is an Illumina Global " +
   "Screening Array list of 385,602 GRCh38 autosomal positions, applied to both the simulated and the " +
   "reference haplotypes; genotypes at those positions are the true ones, with no genotyping error simulated."));
-children.push(h2("4.3 Metrics"));
+children.push(h2("5.3 Metrics"));
 children.push(p(
   "Per cohort × caller × density × panel × ancestry, true positives, false positives and false negatives " +
   "are pooled over all sites, haplotypes and chromosomes. Because every scored call belongs to exactly one " +
@@ -227,9 +255,9 @@ children.push(rich([
 
 children.push(new Paragraph({ children: [new PageBreak()] }));
 
-children.push(h1("5. Results"));
+children.push(h1("6. Results"));
 
-children.push(h2("5.1 The Indigenous American reference panel"));
+children.push(h2("6.1 The Indigenous American reference panel"));
 children.push(...img("slides/figures/fig_panel_balacc.png", 250,
   "Figure 1. Indigenous American balanced accuracy by reference panel. One group per panel; within a group, " +
   "one bar per caller × density. The rule separates panels that keep the HGDP genomes from those that " +
@@ -277,7 +305,7 @@ children.push(...img("slides/tables/publication_table_panel.png", 584,
 
 children.push(new Paragraph({ children: [new PageBreak()] }));
 
-children.push(h2("5.2 Why this differs from the August 2026 pilot"));
+children.push(h2("6.2 Why this differs from the August 2026 pilot"));
 children.push(...img("slides/figures/fig_aug_vs_rerun.png", 270,
   "Figure 2. The August 2026 pilot against this rerun. In the pilot both cohorts were simulated from the " +
   "Brazilian model and differed only in their Indigenous American donors, so only the Brazilian-like " +
@@ -344,7 +372,7 @@ children.push(rich([
 
 children.push(new Paragraph({ children: [new PageBreak()] }));
 
-children.push(h2("5.3 Caller and marker density"));
+children.push(h2("6.3 Caller and marker density"));
 children.push(p(
   "RFMix has the higher Indigenous American F1 in all 22 cohort × density × panel comparisons, by +0.0012 " +
   "to +0.0612, and the higher balanced accuracy in all 22, by +0.0011 to +0.0621. The gap is narrowest " +
@@ -368,7 +396,7 @@ children.push(p(
   "drew its breakpoints from, and RFMix a different one, and RFMix still wins every cell. Runtime, which " +
   "clearly favours FLARE, is not captured in any of these tables and should be measured.", { after: 200 }));
 
-children.push(h2("5.4 Per-ancestry accuracy, and a reporting trap"));
+children.push(h2("6.4 Per-ancestry accuracy, and a reporting trap"));
 children.push(...img("slides/figures/fig_ancestry_by_cohort.png", 297,
   "Figure 3. Balanced accuracy against F1 per ancestry, RFMix at whole-genome density on the homogeneous " +
   "panel. The gap between the two bars is the prevalence effect."));
@@ -395,7 +423,7 @@ children.push(...img("slides/tables/publication_table_ancestry.png", 402,
   "Table 2. Accuracy by ancestry, both callers, both densities, on the homogeneous panel. Genome shares: " +
   "Brazilian-like NAT 14.9%, EUR 60.3%, AFR 24.8%; Mexican-like NAT 50.5%, EUR 44.3%, AFR 5.2%."));
 
-children.push(h2("5.5 Comparison with Honorato-Mauer et al. 2025"));
+children.push(h2("6.5 Comparison with Honorato-Mauer et al. 2025"));
 children.push(p(
   "That paper reports ancestry-specific accuracy as true positive rate means — TPR is recall, but a mean " +
   "over strata, not the pooled value. Scored the same way, our numbers agree with its published ranges: " +
@@ -424,9 +452,9 @@ children.push(p(
 
 children.push(new Paragraph({ children: [new PageBreak()] }));
 
-children.push(h1("6. Discussion"));
+children.push(h1("7. Discussion"));
 
-children.push(h2("6.1 What these results support"));
+children.push(h2("7.1 What these results support"));
 children.push(bullet([
   ["A reference panel should be representative of the target's ancestry, not merely large. ", { b: true }],
   ["This is the finding with the cleanest evidence, because size is held constant: 88 genomes across 18 " +
@@ -455,7 +483,59 @@ children.push(bullet([
    "array-density column is the one that should drive a recommendation."],
 ]));
 
-children.push(h2("6.2 Implications for LAI-informed GWAS"));
+children.push(h2("7.2 Does the Mexican Biobank panel help Mexican-like ancestry most?"));
+children.push(p(
+  "Partly. It is worth separating the two things that could be true: that the panel helps most when the " +
+  "target's Indigenous American ancestry resembles the panel's, and that the proportional gain is largest " +
+  "when that ancestry is a small share of the genome. The first is supported; the second is not."));
+children.push(simpleTable([2550, 1550, 1550, 1550, 1550],
+  ["Gain over HGDP baseline, RFMix", "Brazilian-like Δ recall", "rel. error red.",
+   "Mexican-like Δ recall", "rel. error red."], [
+  ["+ 25 MXB, whole genome", "+0.0017", "2.9%", "+0.0017", "3.6%"],
+  ["+ 25 MXB, array", "+0.0032", "4.8%", "+0.0030", "5.6%"],
+  ["Homogeneous, whole genome", "+0.0022", "3.8%", "+0.0019", "4.1%"],
+  ["Homogeneous, array", "+0.0033", "5.0%", "+0.0039", "7.2%"],
+]));
+children.push(p("", { after: 80 }));
+children.push(bullet([
+  ["The Mexican-like cohort gains more, not less, on every normalisation. ", { b: true }],
+  ["Absolute change in pooled recall is a wash; relative error reduction is higher in the Mexican-like " +
+   "cohort in all four RFMix arms; and the practical payoff is three to four times larger, because the " +
+   "ancestry being improved is half that genome rather than a seventh. Translated into genome corrected " +
+   "per individual, the homogeneous panel recovers 1.9 Mb in the Brazilian-like cohort and 5.5 Mb in the " +
+   "Mexican-like one at whole-genome density, and 2.8 against 11.3 Mb at array density."],
+]));
+children.push(bullet([
+  ["But the design cannot say why. ", { b: true }],
+  ["The Brazilian-like cohort is low Indigenous American ancestry (14.9%) simulated from HGDP donors; the " +
+   "Mexican-like cohort is high (50.5%) simulated from HGDP plus Mexican Biobank donors. Ancestry fraction " +
+   "and donor composition move together, so no comparison in this dataset separates “Mexican Biobank " +
+   "genomes help because the target's ancestry is Mexican-like” from “they help because there is more " +
+   "Indigenous American ancestry to get right”. That is the question the Mexican Biobank contribution " +
+   "turns on, and it is currently unanswerable."],
+]));
+children.push(rich([
+  ["The experiment that answers it, and it is nearly free. ", { b: true }],
+  ["2b_simulation_clm.sh already builds both donor tracks for any admixture model — NAT (31 HGDP) and " +
+   "NATMXB (31 HGDP + 25 Mexican Biobank) — and its default is to run both. The August pilot in fact ran " +
+   "both tracks off the Brazilian model. The rerun ran only one track per model, leaving two cells of a " +
+   "2 × 2 empty:"],
+], { after: 100 }));
+children.push(simpleTable([2550, 2550, 2550],
+  ["", "NAT donors (31 HGDP)", "NATMXB donors (HGDP + 25 MXB)"], [
+  ["Brasa.dat — 15% Indigenous American", "run", "NOT RUN"],
+  ["MexLike.dat — 50% Indigenous American", "NOT RUN", "run"],
+]));
+children.push(p("", { after: 80 }));
+children.push(p(
+  "Filling them is ADMIX_POP=Brasa GEN=12 TRACKS_TO_RUN=NATMXB and ADMIX_POP=MexLike GEN=16 " +
+  "TRACKS_TO_RUN=NAT. Same models, same donor sets, same reference panels, no new data. With all four " +
+  "cells the ancestry-fraction effect is read down the columns and the donor-composition effect across " +
+  "the rows, and the Mexican Biobank claim becomes a main-text result with its own 2 × 2 figure rather " +
+  "than an inference from two diagonal cells. The NAT_HGDPMXB_FULL panel is skipped for the Brazilian " +
+  "NATMXB cell automatically, because its extra genomes would then be donors."));
+
+children.push(h2("7.3 Implications for LAI-informed GWAS"));
 children.push(bullet([
   ["Misclassification is differential by ancestry and by cohort. ", { b: true }],
   ["In the Brazilian-like cohort roughly 5.6% of true Indigenous American calls are missed and 1.9% of " +
@@ -482,7 +562,7 @@ children.push(bullet([
    "misclassification in downstream analysis."],
 ]));
 
-children.push(h2("6.3 Is this publishable, and where does it belong?"));
+children.push(h2("7.4 Is this publishable, and where does it belong?"));
 children.push(bullet([
   ["Not as a standalone “Mexican Biobank genomes improve LAI” claim. ", { b: true }],
   ["The gain at whole-genome density is +0.08 to +0.10 percentage points of balanced accuracy for the " +
@@ -502,11 +582,11 @@ children.push(bullet([
   ["The August-versus-rerun contrast may be the most useful result for other groups. ", { b: true }],
   ["It is a worked example of an upstream strand-handling choice producing a plausible, publishable-looking " +
    "and entirely artefactual reference-panel effect, caught only because the pipeline was rebuilt and " +
-   "re-run. Few papers report that. It needs the confirmatory tests in §7 before it can be claimed."],
+   "re-run. Few papers report that. It needs the confirmatory tests in §8 before it can be claimed."],
 ]));
 children.push(bullet([
   ["Two of the three conventions in common use penalise a minority ancestry for being a minority. ", { b: true }],
-  ["F1 and precision through the base rate, and the mean-over-strata TPR through low-count strata (§5.5). " +
+  ["F1 and precision through the base rate, and the mean-over-strata TPR through low-count strata (§6.5). " +
    "Both make the same cohort look worse at the same ancestry, which is one reason the field's Indigenous " +
    "American accuracy figures may read lower than the inference itself warrants. A short, concrete methods " +
    "contribution that costs a paragraph and a supplementary table."],
@@ -517,7 +597,7 @@ children.push(bullet([
    "across published cohorts with different admixture proportions."],
 ]));
 
-children.push(h1("7. Limitations and what is still to run"));
+children.push(h1("8. Limitations and what is still to run"));
 children.push(bullet([
   ["Scored on an upper bound. ", { b: true }],
   ["Simulated haplotypes are given to the callers in true phase, the generation count is given, there is " +
@@ -535,7 +615,7 @@ children.push(bullet([
 ]));
 children.push(bullet([
   ["PCA and palindromic-site checks on the August and rebuilt panels — queued. ", { b: true }],
-  ["Required before the §5.2 mechanism is claimed."],
+  ["Required before the §6.2 mechanism is claimed."],
 ]));
 children.push(bullet([
   ["An HGDP + PEL arm. ", { b: true }],
