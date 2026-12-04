@@ -62,10 +62,22 @@ for d in "$RFMIX_WGS" "$RFMIX_CHIP" "$FLARE_WGS" "$FLARE_CHIP"; do
     printf '  %-6s %s\n' "$([ -d "$d" ] && echo ok || echo MISSING)" "$d"
 done
 
-# Positions column of a .Lat3, sorted and unique. The file is space-separated
-# with position in column 1 (3b line 401 and scripts/flare-to-lat3.py write
-# the same layout).
+# Positions column of a .Lat3, sorted and unique, for reporting counts only.
+# The file is space-separated with position in column 1 (3b line 401 and
+# scripts/flare-to-lat3.py write the same layout).
 lat3_pos () { awk '{print $1}' "$1" | sort -n -u; }
+
+# Intersection of the two position columns.
+#
+# NOT `comm` on `sort -n` output: comm compares byte by byte, so it needs
+# lexicographic order, and positions on chr1 run from 5 to 9 digits. Feeding
+# it numerically sorted input makes it warn "file N is not in sorted order",
+# exit non-zero, and undercount the overlap. A hash join has no collation to
+# get wrong and needs no sort at all; the ~1.8M positions of a whole-genome
+# RFMix chromosome are a few tens of MB in awk.
+lat3_common () {
+    awk 'NR == FNR { a[$1]; next } ($1 in a) { print $1 }' "$1" "$2" | sort -n -u
+}
 
 build_density () {
     local density="$1" rdir="$2" fdir="$3"
@@ -84,7 +96,7 @@ build_density () {
             local out="${outdir}/${TRACK}.${panel}.chr${chr}.pos"
             # write-then-rename: a reader must never see a partial list
             local tmp="${out}.tmp.$$"
-            comm -12 <(lat3_pos "$rf") <(lat3_pos "$ff") > "$tmp"
+            lat3_common "$rf" "$ff" > "$tmp"
             local n; n=$(wc -l < "$tmp")
             if [ "$n" -lt 100 ]; then
                 printf '  [%s] %s chr%-2s WARNING: only %s common sites, not written\n' \
