@@ -1,54 +1,58 @@
 #!/usr/bin/env python3
 """
-The main claim in one figure: for local ancestry inference, what a reference
-panel is MADE OF matters more than how big it is.
+The main claim in one figure: what each panel we built bought, in both
+cohorts, measured the way the published benchmark measures it.
 
-The figure is two columns sharing one row per panel, ordered by panel size:
+The subject is OUR build sequence, in build order, not a ranking by size:
 
-  left (A)   what is in the panel -- the Indigenous American reference
-             component as 100% of itself, split into its source populations,
-             coloured by which dataset each came from. Hairlines between
-             segments, so the number of distinct source populations is the
-             number of divisions you can see.
-  right (B)  what it buys you -- change in Indigenous American true-positive
-             rate against the HGDP panel, per cohort, with BH-adjusted
-             significance from the paired per-haplotype Wilcoxon.
+  HGDP (31) -> +25 MXB (56) -> +50 MXB (81) -> Homogeneous (88)
 
-Ordering the rows by size puts the two size-matched panels next to each
-other, which is the comparison the claim rests on: 86 Peruvian genomes drawn
-from one population against 88 genomes drawn from nineteen.
+Those four occupy the upper block. The two panels from Honorato-Mauer et al.
+2025 -- PEL only (86, one population) and PEL + EAS (587, of which 501 are
+East Asian) -- sit in a lower block as the larger-but-narrower contrast.
 
-Four contrasts are readable off the figure. All are RFMix; FLARE is scored on
-a panel-dependent marker set and is excluded here for that reason.
+Three columns, rows shared:
 
-  breadth up, size up        HGDP -> +25 MXB -> +50 MXB -> Homogeneous
-                             accuracy rises then saturates
-  size up, breadth lost      HGDP (31) -> PEL only (86):  accuracy falls
-  size up 6.8x, breadth flat PEL only (86) -> PEL+EAS (587): accuracy falls
-  size held, breadth varies  PEL only (86) -> Homogeneous (88): rises,
-                             significant in both cohorts at both densities
+  composition      what the panel is made of: its Indigenous American
+                   reference component as 100% of itself, split into source
+                   populations and coloured by provenance. Hairlines separate
+                   populations, so visible divisions = distinct sources.
+  Brazilian-like   change in Indigenous American true-positive rate against
+  Mexican-like     the HGDP panel, one subplot per cohort, two bars per row
+                   (whole-genome and array), with a 95% bootstrap interval on
+                   the paired difference and BH-adjusted significance.
 
-Honest caveat carried into the caption rather than the plot: the homogeneous
-panel differs from the Peruvian panel on two axes at once, breadth (19 vs 1
+The two blocks carry SEPARATE x scales, and say so on the axis. PEL + EAS
+loses 1.7 pp on the array; on a shared scale that one bar sets the range and
+squashes the four panels the figure is actually about into a sliver.
+
+Measurement is Honorato-Mauer's, deliberately, so the numbers sit beside her
+published ones: one true-positive rate per haplotype pooled across the 22
+autosomes, n = 60 per arm, paired Wilcoxon, Benjamini-Hochberg. RFMix only --
+FLARE's min-mac=50 admits more markers as the panel grows, so FLARE cannot be
+compared across panels on a fixed denominator.
+
+Two caveats belong in the caption, not the plot. The homogeneous panel
+differs from the Peruvian panel on two axes at once, breadth (19 vs 1
 population) and ancestry homogeneity (Q >= 0.95 supervised ADMIXTURE filter
-vs none). The size-matched contrast bounds their combined effect, not
-breadth alone. The HGDP-vs-PEL contrast is the less confounded one -- HGDP is
-a third of PEL's size and still ahead -- and it points the same way.
+vs none), so a contrast between them bounds their combined effect, not
+breadth alone; HGDP vs PEL is the less confounded comparison -- HGDP is a
+third of PEL's size and still ahead -- and points the same way. The
+Mexican-like +50 MXB arm has not been run and is marked, not drawn as zero.
 
-An earlier version of this figure plotted accuracy against the overlap
-between each panel's population mix and the simulated cohort's own donor
-mix. That axis was dropped because it is circular: the Brazilian-like donors
-ARE the HGDP panel samples, so "matches the test cohort" is near-1 for the
-panel the donors came from and 0 for any panel that excludes them, and
-within the HGDP family the metric runs backwards against accuracy. What is
-plotted instead is descriptive composition, which needs no such assumption.
+An earlier version plotted accuracy against the overlap between each panel's
+population mix and the simulated cohort's donor mix. That axis was dropped as
+circular: the Brazilian-like donors ARE the HGDP panel samples, so it scores
+near 1 for the panel the donors came from and 0 for any panel excluding them,
+and within the HGDP family it runs backwards against accuracy. What is
+plotted is descriptive composition, which needs no such assumption.
 
 Composition is counted from the reference ID lists in reference_ids/ against
 five manifests. Every sample in every panel resolves except nine East Asian
 identifiers in the PEL+EAS list, which are counted in n and in the East Asian
 block but not attributed to a named population; the shortfall is printed.
 
-Writes slides/figures/fig_composition_vs_size{,_array}.{png,svg} and
+Writes slides/figures/fig_composition_vs_size.{png,svg} and
 results/tables/panel_composition.tsv. Needs matplotlib; run off the cluster.
 """
 from pathlib import Path
@@ -171,132 +175,171 @@ def composition(pop):
                       "n_unlabelled": unl, "eff_pops": _hill(indig)}
     return out
 
+def deltas():
+    """(cohort, density, panel) -> (difference, lo, hi, stars) vs HGDP.
 
-def deltas(density):
-    """(cohort, panel) -> (difference, stars) vs HGDP, RFMix, AMR."""
-    path = OUT_T / "honorato_mauer_panel_tests.tsv"
+    Honorato-Mauer's unit and test, which is the point of using it: one
+    true-positive rate per haplotype pooled across the 22 autosomes, n = 60
+    per arm, paired Wilcoxon with Benjamini-Hochberg adjustment. The interval
+    is a percentile bootstrap on the paired differences, added by
+    honorato_mauer_convention.py.
+    """
     out = {}
-    for r in csv.DictReader(open(path), delimiter="\t"):
-        if (r["method"] != "RFMix" or r["density"] != density
-                or r["ancestry"] != "AMR" or r["group1"] != BASELINE):
+    for r in csv.DictReader(open(OUT_T / "honorato_mauer_panel_tests.tsv"),
+                            delimiter="\t"):
+        if (r["method"] != "RFMix" or r["ancestry"] != "AMR"
+                or r["group1"] != BASELINE):
             continue
-        out[(r["cohort"], r["group2"])] = (float(r["mean_difference"]),
-                                          r["p_adj_signif"])
+        out[(r["cohort"], r["density"], r["group2"])] = (
+            float(r["mean_difference"]), float(r["diff_lo"]),
+            float(r["diff_hi"]), r["p_adj_signif"])
     return out
 
 
-def build(density, label, outstem, comp, order):
-    d = deltas(density)
-    cohorts = sorted({c for c, _ in d})
-    rows = len(order)
-    y = list(range(rows))[::-1]          # smallest panel at the top
+def _tint(hexcolour, frac):
+    """Blend towards white; frac 0 keeps the colour, 1 is white."""
+    r, g, b = (int(hexcolour[i:i + 2], 16) for i in (1, 3, 5))
+    mix = lambda c: int(round(c + (255 - c) * frac))
+    return f"#{mix(r):02X}{mix(g):02X}{mix(b):02X}"
 
-    fig, (axA, axB) = plt.subplots(
-        1, 2, figsize=(13.2, 0.95 * rows + 2.6),
-        gridspec_kw={"width_ratios": [1.45, 1.0], "wspace": 0.06})
 
-    # ---- A: composition, as a share of the panel's own samples ----------
-    for yi, panel in zip(y, order):
+COHORTS = ["Brazilian-like", "Mexican-like"]
+DENS = [("WGS", "whole-genome sequence"), ("GSA_chip", "GSA array")]
+
+
+def _xrange(d, panels):
+    """x limits wide enough for the bars, their intervals and their stars."""
+    vals = [x for (c, k, p), row in d.items() if p in panels
+            for x in row[:3]] + [0.0]
+    lo, hi = min(vals) * 100, max(vals) * 100
+    span = max(hi - lo, 1e-9)
+    return lo - 0.14 * span, hi + 0.22 * span, 0.022 * span
+
+
+def _draw_block(axC, axes, d, comp, panels, show_x, star_everywhere=True):
+    """One horizontal block: composition, then one subplot per cohort."""
+    ys = list(range(len(panels)))[::-1]
+
+    for yi, panel in zip(ys, panels):
         tot, left = comp[panel]["n"], 0.0
         for _, cnt, src in comp[panel]["segments"]:
             w = 100.0 * cnt / tot
-            axA.barh(yi, w, left=left, height=0.62, color=SRC_COLOUR[src],
+            axC.barh(yi, w, left=left, height=0.6, color=SRC_COLOUR[src],
                      edgecolor="white", linewidth=0.9)
             left += w
-    axA.set_xlim(0, 100)
-    axA.set_xlabel("composition of the panel's Indigenous American reference "
-                   "component\n(% of its samples; one segment per source "
-                   "population)", fontsize=9.5, color=NAVY)
-    axA.set_yticks(y)
-    axA.set_yticklabels(
+    axC.set_xlim(0, 100)
+    axC.set_yticks(ys)
+    axC.set_yticklabels(
         [f"{SHORT[p]}\n$\\bf{{n={comp[p]['n']}}}$ · {comp[p]['n_pops']} "
-         f"pop{'' if comp[p]['n_pops'] == 1 else 's'}" for p in order],
+         f"pop{'' if comp[p]['n_pops'] == 1 else 's'}" for p in panels],
         fontsize=9.5, color=NAVY, linespacing=1.5)
-    axA.set_title("A   What is in the panel", loc="left", fontsize=11,
-                  color=NAVY, fontweight="bold", pad=10)
-    axA.tick_params(axis="x", labelsize=8.5, colors="#55606B")
-    for s in ("top", "right", "left"):
-        axA.spines[s].set_visible(False)
-    axA.spines["bottom"].set_color("#C9CED3")
 
-    # ---- B: change against the HGDP baseline ----------------------------
-    # Fix the x range before drawing, so the significance stars and the
-    # bracket have reserved room instead of overflowing the axes -- text in
-    # data coordinates is not clipped by default, and a star that runs past
-    # the left spine lands in panel A.
-    vals = [100.0 * v for v, _ in d.values()]
-    span = max(vals + [0.0]) - min(vals + [0.0])
-    x_lo = min(vals + [0.0]) - 0.16 * span
-    x_hi = max(vals + [0.0]) + 0.46 * span      # right margin holds the bracket
-    axB.set_xlim(x_lo, x_hi)
-    star_pad = 0.018 * span
+    x_lo, x_hi, pad = _xrange(d, panels)
+    bh = 0.62 / len(DENS)
+    for ax, coh in zip(axes, COHORTS):
+        for yi, panel in zip(ys, panels):
+            missing = [k for k, (dk, _) in enumerate(DENS)
+                       if panel != BASELINE and d.get((coh, dk, panel)) is None]
+            for k, (dkey, _) in enumerate(DENS):
+                off = (k - (len(DENS) - 1) / 2) * bh
+                yy = yi - off
+                if panel == BASELINE:
+                    continue
+                got = d.get((coh, dkey, panel))
+                if got is None:
+                    # label the absence once per row, not once per density
+                    if k == missing[0]:
+                        ax.text(pad, yi, "not run", va="center", ha="left",
+                                fontsize=8, style="italic", color="#97A0A8")
+                    continue
+                val, lo, hi, stars = got
+                ax.barh(yy, 100 * val, height=bh * 0.84, zorder=2,
+                        edgecolor="none",
+                        color=_tint(COHORT_COLOUR[coh], 0.0 if k == 0 else 0.5))
+                ax.plot([100 * lo, 100 * hi], [yy, yy], color=NAVY, lw=1.0,
+                        zorder=3, solid_capstyle="butt", marker="|",
+                        markersize=4.5, markeredgewidth=1.0)
+                if stars and stars != "ns":
+                    end = 100 * (hi if val >= 0 else lo)
+                    ax.text(end + (pad if val >= 0 else -pad), yy, stars,
+                            va="center", ha="left" if val >= 0 else "right",
+                            fontsize=8, color="#55606B")
+            if panel == BASELINE:
+                ax.text(pad, yi, "baseline", va="center", ha="left",
+                        fontsize=8.5, style="italic", color=NAVY)
+        ax.axvline(0, color=NAVY, lw=1.3, zorder=4)
+        ax.set_xlim(x_lo, x_hi)
+        ax.set_yticks([])
+        ax.xaxis.grid(True, color="#EDEFF1", lw=0.8)
+        ax.set_axisbelow(True)
 
-    bh = 0.62 / max(len(cohorts), 1)
-    for yi, panel in zip(y, order):
-        if panel == BASELINE:
-            continue
-        for k, coh in enumerate(cohorts):
-            got = d.get((coh, panel))
-            off = (k - (len(cohorts) - 1) / 2) * bh
-            if got is None:
-                # An arm that has not been run is marked, not left blank: a
-                # blank row reads as zero.
-                axB.text(star_pad, yi - off, "not run", va="center",
-                         ha="left", fontsize=7.5, style="italic",
-                         color="#97A0A8")
-                continue
-            val, stars = got
-            axB.barh(yi - off, 100.0 * val, height=bh * 0.86,
-                     color=COHORT_COLOUR[coh], edgecolor="none")
-            if stars and stars != "ns":
-                axB.text(100.0 * val + (star_pad if val >= 0 else -star_pad),
-                         yi - off, stars, va="center",
-                         ha="left" if val >= 0 else "right",
-                         fontsize=8, color="#55606B")
-    axB.axvline(0, color=NAVY, lw=1.3, zorder=3)
-    axB.text(0, y[0] + 0.45, "HGDP panel", ha="center", va="bottom",
-             fontsize=8.5, color=NAVY, style="italic")
-    axB.set_yticks([])
-    axB.set_xlabel("change in Indigenous American true-positive rate\n"
-                   "(percentage points, against the HGDP panel)",
-                   fontsize=9.5, color=NAVY)
-    axB.set_title(f"B   What it buys you  ·  RFMix, {label}", loc="left",
-                  fontsize=11, color=NAVY, fontweight="bold", pad=10)
-    axB.tick_params(axis="x", labelsize=8.5, colors="#55606B")
-    for s in ("top", "right", "left"):
-        axB.spines[s].set_visible(False)
-    axB.spines["bottom"].set_color("#C9CED3")
-    axB.xaxis.grid(True, color="#EDEFF1", lw=0.8)
-    axB.set_axisbelow(True)
+    for ax in (axC,) + tuple(axes):
+        ax.set_ylim(-0.75, len(panels) - 0.25)
+        for s in ("top", "right", "left"):
+            ax.spines[s].set_visible(False)
+        ax.spines["bottom"].set_color("#C9CED3")
+        ax.tick_params(axis="x", labelsize=8.5, colors="#55606B",
+                       labelbottom=show_x)
+        if not show_x:
+            ax.spines["bottom"].set_visible(False)
 
-    for ax in (axA, axB):
-        ax.set_ylim(-0.8, rows - 0.2)
 
-    # The one annotation the figure earns: the size-matched pair, which only
-    # reads as a pair because the rows are ordered by n.
-    i_pel, i_hom = order.index("NAT_PEL"), order.index("NAT_HOMOG")
-    if abs(i_pel - i_hom) == 1:
-        lo, hi = sorted((y[i_pel], y[i_hom]))
-        xb = x_hi - 0.26 * span
-        axB.plot([xb] * 2, [lo - 0.32, hi + 0.32], color=NAVY, lw=1.1)
-        axB.text(xb + 0.035 * span, (lo + hi) / 2,
-                 f"same size,\n{comp['NAT_PEL']['n_pops']} vs "
-                 f"{comp['NAT_HOMOG']['n_pops']}\npopulations",
-                 va="center", ha="left", fontsize=8.5, color=NAVY,
-                 linespacing=1.45)
+def build(comp, ours, theirs, outstem):
+    d = deltas()
+    fig = plt.figure(figsize=(15.0, 10.2))
+    gs = fig.add_gridspec(
+        2, 3, height_ratios=[len(ours), len(theirs)],
+        width_ratios=[1.12, 1.0, 1.0], hspace=0.30, wspace=0.075,
+        left=0.165, right=0.975, top=0.805, bottom=0.135)
+    top = [fig.add_subplot(gs[0, j]) for j in range(3)]
+    bot = [fig.add_subplot(gs[1, j]) for j in range(3)]
+
+    _draw_block(top[0], top[1:], d, comp, ours, show_x=True)
+    _draw_block(bot[0], bot[1:], d, comp, theirs, show_x=True)
+
+    # cohort headings, once, over the top block
+    for ax, coh in zip(top[1:], COHORTS):
+        ax.set_title(coh, loc="left", fontsize=11.5,
+                     color=COHORT_COLOUR[coh], fontweight="bold", pad=24)
+        ax.annotate("", xy=(0.0, 1.075), xytext=(0.30, 1.075),
+                    xycoords="axes fraction",
+                    arrowprops=dict(arrowstyle="-", lw=3.0,
+                                    color=COHORT_COLOUR[coh]))
+    top[0].set_title("What is in the panel", loc="left", fontsize=11,
+                     color=NAVY, fontweight="bold", pad=24)
+
+    # block headings
+    top[0].text(-0.40, 0.5, "OUR PANELS", transform=top[0].transAxes,
+                rotation=90, va="center", ha="center", fontsize=9,
+                color=NAVY, fontweight="bold")
+    bot[0].text(-0.40, 0.5, "LARGER, SINGLE-\nPOPULATION PANELS",
+                transform=bot[0].transAxes, rotation=90, va="center",
+                ha="center", fontsize=9, color="#7C868F", linespacing=1.3)
+
+    # axis labels, once per column, under the lower block
+    bot[0].set_xlabel("composition of the panel's Indigenous American\n"
+                      "reference component (% of its samples)",
+                      fontsize=9.5, color=NAVY)
+    for ax in bot[1:]:
+        ax.set_xlabel("change in Indigenous American true-positive rate\n"
+                      "(percentage points, vs the HGDP panel)",
+                      fontsize=9.5, color=NAVY)
+    for ax in top[1:]:
+        ax.set_xlabel("note the scale: the block below is ~4x wider",
+                      fontsize=8, color="#97A0A8", style="italic", labelpad=2)
 
     handles = [Patch(facecolor=SRC_COLOUR[s], edgecolor="white", label=s)
                for s in SRC_ORDER]
-    handles += [Patch(facecolor=COHORT_COLOUR[c], edgecolor="none", label=c)
-                for c in cohorts]
-    fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False,
-               fontsize=9, bbox_to_anchor=(0.5, 0.005), handlelength=1.5,
-               columnspacing=1.9)
+    handles += [Patch(facecolor=_tint(COHORT_COLOUR[c], 0.0 if k == 0 else 0.5),
+                      edgecolor="none", label=f"{c}, {lab}")
+                for c in COHORTS for k, (_, lab) in enumerate(DENS)]
+    fig.legend(handles=handles, loc="lower center", ncol=4, frameon=False,
+               fontsize=8.8, bbox_to_anchor=(0.5, 0.002), handlelength=1.5,
+               columnspacing=1.6)
 
-    fig.suptitle("Panel composition, not panel size, drives local ancestry "
-                 "accuracy", fontsize=13.5, color=NAVY, fontweight="bold",
-                 y=0.985)
-    fig.subplots_adjust(left=0.135, right=0.875, top=0.835, bottom=0.185)
+    fig.suptitle("The Indigenous American genomes we add improve inference in "
+                 "both cohorts; a bigger single-population panel does not",
+                 fontsize=13.5, color=NAVY, fontweight="bold", y=0.975)
     for ext in ("png", "svg"):
         out = OUT_F / f"{outstem}.{ext}"
         fig.savefig(out, dpi=200)
@@ -321,9 +364,16 @@ def write_table(comp, order):
     print(f"  wrote {path.relative_to(REPO)}")
 
 
+# Rows run in the order the panels were BUILT, not by size: the figure is
+# about what each addition bought. The two panels from the published
+# benchmark follow, below a divider, as the larger-but-narrower contrast.
+OURS = ["NAT_HGDP", "NAT_HGDPMXB", "NAT_HGDPMXB_FULL", "NAT_HOMOG"]
+THEIRS = ["NAT_PEL", "NAT_PEL_EAS"]
+
+
 def main():
     comp = composition(population_map())
-    order = sorted(PANEL_LISTS, key=lambda p: comp[p]["n"])
+    order = OURS + THEIRS
 
     print("panel composition, counted from reference_ids/:")
     for p in order:
@@ -335,11 +385,8 @@ def main():
           f"{sum(c['n_unlabelled'] for c in comp.values())} "
           f"(banked in the East Asian block)")
 
-    write_table(comp, order)
-    build("WGS", "whole-genome sequence", "fig_composition_vs_size",
-          comp, order)
-    build("GSA_chip", "GSA array", "fig_composition_vs_size_array",
-          comp, order)
+    write_table(comp, sorted(PANEL_LISTS, key=lambda p: comp[p]["n"]))
+    build(comp, OURS, THEIRS, "fig_composition_vs_size")
 
 
 if __name__ == "__main__":

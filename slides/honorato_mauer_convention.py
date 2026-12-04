@@ -107,6 +107,23 @@ def bh(pvals):
     return adj
 
 
+def diff_ci(xa, xb, n_boot=10000, seed=20261204):
+    """95% percentile bootstrap CI on the paired mean difference xb - xa.
+
+    The test is a paired Wilcoxon, so the interval is resampled rather than
+    assumed normal. Haplotypes are resampled as pairs, which is the unit the
+    test treats as exchangeable. Returned on the same scale as
+    mean_difference, so a figure can draw one against the other.
+    """
+    d = np.asarray(xb) - np.asarray(xa)
+    if d.size == 0 or np.allclose(d, d[0]):
+        return float(d.mean()), float(d.mean())
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, d.size, size=(n_boot, d.size))
+    means = d[idx].mean(axis=1)
+    return float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5))
+
+
 def stars(p):
     return ("****" if p <= 1e-4 else "***" if p <= 1e-3
             else "**" if p <= 1e-2 else "*" if p <= 5e-2 else "ns")
@@ -179,11 +196,13 @@ def main():
                 continue
             adj = bh(raw)
             for (a, b, n, stat, p, xa, xb), pa in zip(pairs, adj):
+                lo, hi = diff_ci(xa, xb)
                 test_rows.append(dict(
                     method=method, density=density, cohort=cohort,
                     ancestry=anc, group1=a, group2=b, n1=n, n2=n,
                     mean1=f"{xa.mean():.4f}", mean2=f"{xb.mean():.4f}",
                     mean_difference=f"{xb.mean() - xa.mean():+.4f}",
+                    diff_lo=f"{lo:+.4f}", diff_hi=f"{hi:+.4f}",
                     statistic=("" if np.isnan(stat) else f"{stat:g}"),
                     p=f"{p:.3g}", p_adj=f"{pa:.3g}", p_adj_signif=stars(pa)))
     with open(OUT / "honorato_mauer_panel_tests.tsv", "w", newline="") as fh:

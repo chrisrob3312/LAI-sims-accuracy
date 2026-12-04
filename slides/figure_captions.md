@@ -10,63 +10,77 @@ label can be edited in PowerPoint.
 
 ---
 
-## Figure 1 — `fig_composition_vs_size` (and `_array`)
+## Figure 1 — `fig_composition_vs_size`
 
-**Panel composition, not panel size, drives local ancestry accuracy.**
+**The Indigenous American genomes we add improve inference in both cohorts; a
+bigger single-population panel does not.**
 
-**(A)** Each reference panel's Indigenous American component, drawn as 100 % of
-its own samples and divided into source populations; hairlines separate
-populations, so the number of visible divisions is the number of distinct
-sources. Colour gives provenance: HGDP, MXB, 1000 Genomes admixed-American
-(individuals passing the Q ≥ 0.95 supervised-ADMIXTURE filter where the panel
-applies one), and East Asian — grey because it is not the ancestry being
-inferred. Row labels give the panel's total size *n* and its population count;
-rows are ordered by *n*. **(B)** Change in Indigenous American true-positive
-rate against the HGDP panel, per simulated cohort, from the paired
-per-haplotype Wilcoxon test (one TPR per haplotype, n = 60 per arm, pooled
-across the 22 autosomes), Benjamini–Hochberg adjusted:
-\* p < 0.05, \*\* p < 0.01, \*\*\* p < 0.001, \*\*\*\* p < 0.0001. RFMix only;
-FLARE is scored on a panel-dependent marker set (its `min-mac=50` filter
-admits more markers as the panel grows) and so cannot be compared across
-panels on a fixed denominator. The figure is produced at both marker
-densities: `fig_composition_vs_size` for whole-genome sequence,
-`fig_composition_vs_size_array` for the GSA array, where the same pattern
-appears roughly three times larger.
+Rows are reference panels in the order they were **built**, not ranked by
+size. The upper block holds the four panels of this study — HGDP (n = 31),
++25 MXB (56), +50 MXB (81) and the homogeneity-filtered panel (88) — and the
+lower block the two from Honorato-Mauer et al. 2025, PEL only (86, a single
+population) and PEL + EAS (587, of which 501 genomes are East Asian).
 
-Four contrasts are readable off the rows:
+**Left column.** Each panel's Indigenous American reference component drawn
+as 100 % of its own samples and divided into source populations; hairlines
+separate populations, so the number of visible divisions is the number of
+distinct sources. Colour gives provenance — HGDP, MXB, 1000 Genomes
+admixed-American (individuals passing the Q ≥ 0.95 supervised-ADMIXTURE filter
+where the panel applies one), and East Asian in grey because it is not the
+ancestry being inferred. Row labels give total size *n* and population count.
 
-- **Breadth up (HGDP → +25 MXB → +50 MXB → Homogeneous).** Accuracy rises and
-  then saturates: +0.17, +0.21, +0.23 pp for the Brazilian-like cohort on WGS,
-  all p.adj < 1e-4.
-- **Size up, breadth lost (HGDP, n = 31 → PEL only, n = 86).** The panel
-  nearly triples and accuracy *falls* — −0.22 pp Brazilian-like (p.adj = 0.020),
-  −0.06 pp Mexican-like (p.adj = 0.017).
-- **Size up 6.8×, breadth flat (PEL only, n = 86 → PEL + EAS, n = 587).** Five
-  hundred and one East Asian genomes cost −0.31 pp (Brazilian-like) and
-  −0.26 pp (Mexican-like) on WGS, −1.33 and −1.26 pp on the array.
-- **Size held, breadth varies (PEL only, n = 86 → Homogeneous, n = 88).** Two
-  panels of effectively the same size, one from a single population and one
-  from nineteen: +0.45 and +0.69 pp (Brazilian-like, WGS and array), +0.26 and
-  +0.34 pp (Mexican-like), all four p.adj ≤ 8.7e-09.
+**Centre and right columns.** Change in Indigenous American true-positive rate
+against the HGDP panel, one subplot per simulated cohort, two bars per row for
+whole-genome and GSA-array density. Bars carry a 95 % percentile bootstrap
+interval on the paired difference; stars are Benjamini–Hochberg adjusted
+(\* p < 0.05, \*\* p < 0.01, \*\*\* p < 0.001, \*\*\*\* p < 0.0001).
 
-Two caveats belong with the figure rather than in it. First, the homogeneous
-panel differs from the Peruvian panel on two axes at once — breadth (19 vs 1
-population) and ancestry homogeneity (Q ≥ 0.95 filtered vs unfiltered) — so
-the size-matched contrast bounds their combined effect, not breadth alone; the
-HGDP-vs-PEL contrast is the less confounded one and points the same way.
-Second, the Mexican-like +50 MXB arm has not been run and is marked *not run*
-rather than drawn as zero. Nine East Asian identifiers in the PEL + EAS list
-resolve to no named population; they are counted in *n* and in the East Asian
-block. Composition counts come from `reference_ids/`, tabulated in
-`results/tables/panel_composition.tsv`.
+**Measurement follows Honorato-Mauer et al.** so the numbers sit beside the
+published ones: one true-positive rate per haplotype, pooled across the 22
+autosomes, n = 60 per arm, paired Wilcoxon. RFMix only — FLARE's `min-mac=50`
+admits more markers as the panel grows, so it cannot be compared across panels
+on a fixed denominator.
+
+**The two blocks use separate x scales**, marked on the axes. PEL + EAS loses
+1.7 pp on the array; on one shared scale that single bar sets the range and
+compresses the four panels the figure is about into a sliver.
+
+What the rows show:
+
+- **Every panel we added beats the HGDP baseline, in both cohorts, at both
+  densities — eight comparisons, all p.adj < 1e-4.** +25 MXB gives +0.17 pp
+  (Brazilian-like, WGS) and +0.18 pp (Mexican-like); the homogeneous panel
+  +0.23 and +0.19 pp. On the array the same additions are worth roughly twice
+  as much: +0.32 to +0.44 pp.
+- **The gain arrives early and then flattens.** Most of it is bought by the
+  first 25 MXB genomes; +50 MXB and the homogeneous panel add little beyond
+  that on whole-genome data, and the three are within 0.06 pp of one another.
+- **Going bigger without going broader costs accuracy.** PEL only is 2.8× the
+  size of HGDP and *below* it (−0.22 pp Brazilian-like, p.adj = 0.020).
+  PEL + EAS is 19× the size and the worst panel tested (−0.52 pp WGS,
+  −1.68 pp array).
+- **Size held, composition varied.** PEL only (86 samples, 1 population) and
+  the homogeneous panel (88 samples, 19 populations) are effectively the same
+  size: +0.45 and +0.69 pp for the Brazilian-like cohort on WGS and array,
+  +0.26 and +0.34 pp for the Mexican-like cohort, all four p.adj ≤ 8.7e-09.
+
+Two caveats belong here rather than in the plot. The homogeneous panel differs
+from the Peruvian panel on two axes at once — breadth (19 vs 1 population) and
+ancestry homogeneity (Q ≥ 0.95 filtered vs unfiltered) — so that contrast
+bounds their combined effect, not breadth alone; HGDP vs PEL is the less
+confounded comparison and points the same way. The Mexican-like +50 MXB arm
+has not been run and is marked *not run* rather than drawn as zero. Nine East
+Asian identifiers in the PEL + EAS list resolve to no named population; they
+are counted in *n* and in the East Asian block. Composition counts come from
+`reference_ids/`, tabulated in `results/tables/panel_composition.tsv`; the
+tests, with intervals, are in `results/tables/honorato_mauer_panel_tests.tsv`.
 
 An earlier version of this figure plotted accuracy against the overlap between
 each panel's population mix and the simulated cohort's donor mix. That axis
 was dropped as circular — the Brazilian-like donors *are* the HGDP panel
-samples, so the metric scores near 1 for the panel the donors came from and 0
-for any panel excluding them, and within the HGDP family it runs backwards
-against accuracy. What is plotted is descriptive composition, which needs no
-such assumption.
+samples, so it scores near 1 for the panel the donors came from and 0 for any
+panel excluding them, and within the HGDP family it runs backwards against
+accuracy.
 
 ---
 
