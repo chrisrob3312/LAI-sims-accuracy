@@ -534,6 +534,30 @@ children.push(bullet([
    "turns on, and it is currently unanswerable."],
 ]));
 children.push(rich([
+  ["Tested on the published convention, the gain is significant in every RFMix arm. ", { b: true }],
+  ["Honorato-Mauer et al. report accuracy as a true positive rate per haplotype and compare panels with a " +
+   "Wilcoxon signed-rank test over the 60 haplotypes. Scoring our data the same way, a panel that adds to " +
+   "the HGDP baseline beats it in 10 of 10 RFMix arms, every one at an adjusted p below 1e-4:"],
+], { after: 100 }));
+children.push(simpleTable([2200, 1700, 1700, 1700, 1700],
+  ["Indigenous American TPR gain over HGDP", "+ 25 MXB", "+ 50 MXB", "Homogeneous", "all p.adj"], [
+  ["Brazilian-like, whole genome", "+0.0017", "+0.0021", "+0.0023", "< 1e-4"],
+  ["Brazilian-like, array", "+0.0032", "+0.0044", "+0.0034", "< 1e-4"],
+  ["Mexican-like, whole genome", "+0.0018", "\u2014", "+0.0019", "< 1e-8"],
+  ["Mexican-like, array", "+0.0029", "\u2014", "+0.0039", "< 1e-9"],
+]));
+children.push(p("", { after: 80 }));
+children.push(bullet([
+  ["The gain is largest where information is scarcest, ", { b: true }],
+  ["as the panel spread predicts: every array-density gain exceeds its whole-genome counterpart."],
+]));
+children.push(bullet([
+  ["For FLARE it holds at whole-genome density and reverses at array density ", { b: true }],
+  ["(+0.0026 and +0.0052 for + 25 MXB, against \u22120.0083 and \u22120.0046). That is the site-set confound of " +
+   "\u00a76.3 \u2014 FLARE is scored on more markers as the panel grows \u2014 and the common-site rescoring is what " +
+   "will say whether any of it is real."],
+]));
+children.push(rich([
   ["The experiment that answers it, and it is nearly free. ", { b: true }],
   ["2b_simulation_clm.sh already builds both donor tracks for any admixture model — NAT (31 HGDP) and " +
    "NATMXB (31 HGDP + 25 Mexican Biobank) — and its default is to run both. The August pilot in fact ran " +
