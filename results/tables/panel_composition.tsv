@@ -1,7 +1,7 @@
-panel	panel_label	n_indigenous_american	n_distinct_populations	n_unlabelled	populations	balacc_brazilian_WGS	balacc_mexican_WGS	balacc_brazilian_array	balacc_mexican_array
-NAT_HGDP	HGDP	31	5	11	Maya 11; Pima 3; Colombian 2; Surui 2; Karitiana 2	0.9693	0.9700	0.9637	0.9593
-NAT_HGDPMXB	+25 MXB	56	11	11	Maya 15; Nahua 9; Zapotec/Mazatec 5; Pima 3; Totonac 3; Colombian 2; Surui 2; Karitiana 2; Tzotzil 2; Tarahumara 1; Huichol 1	0.9702	0.9708	0.9653	0.9604
-NAT_HGDPMXB_FULL	+50 MXB	81	11	11	Maya 18; Nahua 18; Zapotec/Mazatec 10; Totonac 6; Tzotzil 4; Pima 3; Tarahumara 3; Colombian 2; Surui 2; Karitiana 2; Huichol 2	0.9703		0.9657	
-NAT_HOMOG	Homogeneous	88	18	15	PEL 19; Maya 12; Nahua 9; Zapotec/Mazatec 5; Mixe 3; Pima 3; Totonac 3; MXL 3; Quechua 3; Surui 2; Karitiana 2; Tzotzil 2; Zapotec 2; Colombian 1; Tarahumara 1; Huichol 1; Chane 1; Mixtec 1	0.9704	0.9710	0.9653	0.9611
-NAT_PEL	PEL only	86	1	2	PEL 84	0.9683	0.9700	0.9618	0.9592
-NAT_PEL_EAS	PEL+EAS	587	1	11	PEL 84	0.9666	0.9681	0.9542	0.9501
+panel	label	n_samples	n_indigenous_american	n_east_asian	n_populations	effective_n_populations	n_unlabelled	composition
+NAT_HGDP	HGDP	31	31	0	5	4.53	0	Maya 11; Pima 7; Karitiana 6; Surui 4; Colombian 3
+NAT_HGDPMXB	+25 MXB	56	56	0	12	9.79	0	Maya 11; Pima 7; Karitiana 6; Surui 4; Colombian 3; MXB:Nahua 9; MXB:Zapotec/Mazatec 5; MXB:Maya 4; MXB:Totonac 3; MXB:Tzotzil 2; MXB:Huichol 1; MXB:Tarahumara 1
+NAT_HGDPMXB_FULL	+50 MXB	81	81	0	12	10.02	0	Maya 11; Pima 7; Karitiana 6; Surui 4; Colombian 3; MXB:Nahua 18; MXB:Zapotec/Mazatec 10; MXB:Maya 7; MXB:Totonac 6; MXB:Tzotzil 4; MXB:Tarahumara 3; MXB:Huichol 2
+NAT_PEL	PEL only	86	86	0	1	1.00	0	PEL 86
+NAT_HOMOG	Homogeneous	88	88	0	19	13.12	0	Maya 8; Pima 7; Karitiana 6; Surui 4; Mixe 3; Quechua 3; Colombian 2; Zapotec 2; Chane 1; Mixtec 1; MXB:Nahua 9; MXB:Zapotec/Mazatec 5; MXB:Maya 4; MXB:Totonac 3; MXB:Tzotzil 2; MXB:Huichol 1; MXB:Tarahumara 1; PEL 22; MXL 4
+NAT_PEL_EAS	PEL+EAS	587	86	501	1	1.00	9	PEL 86; CHB 102; JPT 102; KHV 101; CHS 99; CDX 88; unlabelled 9
