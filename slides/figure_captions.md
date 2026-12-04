@@ -103,17 +103,32 @@ the Brazilian-like spread across panels is 0.38 pp for RFMix at whole-genome
 density, 1.15 pp for RFMix at array density, 1.61 pp for FLARE at whole-genome
 density and 5.64 pp for FLARE at array density.
 
-The reading we favour is a batch effect in the August build: the Mexican Biobank
-genomes went through their own calling, liftover and phasing path, which left
-cohort-specific structure that a local-ancestry caller can read as population
-structure. For the Mexican-like cohort, whose donors are also Mexican Biobank
-genomes, that structure matched the target and the panel still won. For the
-Brazilian-like cohort, whose donors are HGDP, it was noise added to the
-reference. Joint calling and joint phasing remove it. **This is a hypothesis
-consistent with both observations, not something these runs prove** — the direct
-test is to project the August and rebuilt panels onto the same PCA and check
-whether the Mexican Biobank genomes separate from the other Indigenous American
-reference genomes in the first but not the second.
+The cause is **not** a phasing batch effect — the Mexican Biobank genomes were
+phased together with HGDP + 1000 Genomes in both runs. Until the rebuild the
+MXB preparation ran `bcftools +fixref -m flip -d`, which skips ambiguous A/T and
+C/G pairs and drops them: the array recipe applied to forward-strand
+whole-genome calls. HGDP + 1000 Genomes and Almarri kept theirs, so the merged
+panel held no MXB record at any palindromic site, and the merge fills a missing
+record as homozygous reference.
+
+**Measured, on chromosome 22** (`scripts/fixref-palindromic-test.sh`): the old
+recipe drops 22,927 palindromic records, 22,860 of them — 99.7% — carrying a
+non-reference MXB genotype. That is 16.2% of the chromosome's records, nearly
+all informative, silently set to homozygous reference for every MXB genome.
+
+A distorted reference haplotype only hurts when the target does not share the
+distortion. The Mexican-like cohort's donors are MXB genomes from the same
+prepared panel, so reference and target carried the same artefact and its
+ranking never moved; the Brazilian-like cohort's donors are HGDP, with real
+palindromic genotypes, so the MXB reference haplotypes were a poor match.
+
+**The rebuilt panel is clean** (`scripts/palindromic-af-check.sh`). Keeping
+these sites has its own failure mode — a misread strand becomes a silently
+mirrored allele frequency rather than a missing record. On chromosome 22, MXB
+allele frequencies against the other 395 Indigenous American genomes correlate
+0.9162 across 9,212 palindromic sites and 0.9170 across 55,641 others, with
+9.6% against 9.8% on opposite sides of 0.5. A mirrored cohort would show a
+negative correlation among palindromic sites alone.
 
 ---
 
