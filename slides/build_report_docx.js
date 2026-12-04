@@ -113,10 +113,12 @@ children.push(new Paragraph({
 // ------------------------------------------------------------- headline
 children.push(h1("Headline"));
 children.push(bullet([
-  ["A representative panel beats a larger one. ", { b: true }],
-  ["At matched size, 88 Indigenous American genomes spread across 18 populations beat 86 from a single " +
-   "population in all 8 cohort × caller × density arms. The largest panel tested, 587 genomes diluted with " +
-   "East Asians, is the worst in 7 of 8."],
+  ["How well a panel represents the target ancestry matters more than how big it is. ", { b: true }],
+  ["Accuracy tracks the number of Indigenous American populations a panel contains, not the number of " +
+   "genomes. At matched size, 88 genomes across 18 populations beat 86 from a single population in all " +
+   "8 cohort × caller × density arms; the largest panel tested, 587 genomes of which only 86 are " +
+   "Indigenous American, is the worst in 7 of 8. The pattern holds whether the target ancestry is a " +
+   "seventh of the genome or half of it."],
 ]));
 children.push(bullet([
   ["Adding Mexican Biobank genomes helps, significantly, in every RFMix arm. ", { b: true }],
@@ -196,16 +198,31 @@ children.push(bullet([["Two inference frameworks, both reported: a block bootstr
   "across chromosomes, n = 60, Wilcoxon with Benjamini-Hochberg. Scored that way our baseline values " +
   "reproduce their Table 1 within 0.007 on all six (Table S3)."]]));
 
-children.push(new Paragraph({ children: [new PageBreak()] }));
-
 // -------------------------------------------------------------- results
 children.push(h1("3. Results"));
 
 children.push(h2("3.1 Composition beats size"));
+children.push(...img("slides/figures/fig_composition_vs_size.png", 435,
+  "Figure 1. Indigenous American balanced accuracy against panel size (left) and against the number of " +
+  "Indigenous American populations the panel represents (right), for both cohorts and both densities. " +
+  "Size explains nothing; representation does. The right-hand axis counts populations of the TARGET " +
+  "ancestry, so PEL + EAS sits at 1 — its other 501 genomes are East Asian."));
 children.push(...img("slides/figures/fig_panel_balacc.png", 250,
-  "Figure 1. Indigenous American balanced accuracy by reference panel. One group per panel, one bar per " +
-  "caller × density, one subplot per cohort. The rule separates panels that keep the HGDP genomes from " +
-  "those that replace them. Y axis cut at 0.88. F1 ranks the panels identically (Figure S1)."));
+  "Figure 2. The same data panel by panel. One group per panel, one bar per caller × density, one " +
+  "subplot per cohort. The rule separates panels that keep the HGDP genomes from those that replace " +
+  "them. Y axis cut at 0.88. F1 ranks the panels identically (Figure S1)."));
+children.push(table([2200, 1200, 1500, 1500, 1500],
+  ["Indigenous American component", "genomes", "populations",
+   "bal. acc. 15% NAT", "bal. acc. 50% NAT"], [
+  ["PEL only", "86", "1", "0.9618", "0.9592"],
+  ["PEL + 501 East Asians", "587", "1", "0.9542", "0.9501"],
+  ["HGDP", "31", "5", "0.9637", "0.9593"],
+  ["HGDP + 25 MXB", "56", "11", "0.9653", "0.9604"],
+  ["HGDP + 50 MXB", "81", "11", "0.9657", "—"],
+  ["Homogeneity-filtered", "88", "18", "0.9653", "0.9611"],
+]));
+children.push(rich([["Balanced accuracy at array density, RFMix, ordered by populations represented "
+  + "rather than by size. Whole-genome density and the full population lists: panel_composition.tsv.", { i: true }]], { after: 140 }));
 children.push(bullet([
   ["At matched size, breadth wins. ", { b: true }],
   ["The homogeneity-filtered panel (88 genomes, 18 populations) beats the single-population Peruvian panel " +

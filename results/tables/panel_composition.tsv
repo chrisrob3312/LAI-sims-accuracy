@@ -1,0 +1,7 @@
+panel	panel_label	n_indigenous_american	n_distinct_populations	n_unlabelled	populations	balacc_brazilian_WGS	balacc_mexican_WGS	balacc_brazilian_array	balacc_mexican_array
+NAT_HGDP	HGDP	31	5	11	Maya 11; Pima 3; Colombian 2; Surui 2; Karitiana 2	0.9693	0.9700	0.9637	0.9593
+NAT_HGDPMXB	+25 MXB	56	11	11	Maya 15; Nahua 9; Zapotec/Mazatec 5; Pima 3; Totonac 3; Colombian 2; Surui 2; Karitiana 2; Tzotzil 2; Tarahumara 1; Huichol 1	0.9702	0.9708	0.9653	0.9604
+NAT_HGDPMXB_FULL	+50 MXB	81	11	11	Maya 18; Nahua 18; Zapotec/Mazatec 10; Totonac 6; Tzotzil 4; Pima 3; Tarahumara 3; Colombian 2; Surui 2; Karitiana 2; Huichol 2	0.9703		0.9657	
+NAT_HOMOG	Homogeneous	88	18	15	PEL 19; Maya 12; Nahua 9; Zapotec/Mazatec 5; Mixe 3; Pima 3; Totonac 3; MXL 3; Quechua 3; Surui 2; Karitiana 2; Tzotzil 2; Zapotec 2; Colombian 1; Tarahumara 1; Huichol 1; Chane 1; Mixtec 1	0.9704	0.9710	0.9653	0.9611
+NAT_PEL	PEL only	86	1	2	PEL 84	0.9683	0.9700	0.9618	0.9592
+NAT_PEL_EAS	PEL+EAS	587	1	11	PEL 84	0.9666	0.9681	0.9542	0.9501
