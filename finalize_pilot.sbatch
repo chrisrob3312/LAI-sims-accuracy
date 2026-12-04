@@ -321,28 +321,47 @@ Auto-committed by finalize_pilot.sbatch after the 3b arrays completed:
 every (track, panel, chr) combo present, no 1- or 2-class .classes file,
 22/22 chromosomes in every accuracy table ($TAGS)."
     echo "  committed locally: $(git log --oneline -1)"
+    # FETCH + MERGE, NOT `pull --rebase --autostash` (3 Dec).
+    #
+    # This cluster's git does not have --autostash -- it passes the flag to
+    # fetch, which answers "unknown option `autostash'" -- so every attempt
+    # failed before fetching anything and the push never ran. No finalize job
+    # has ever pushed from here: the Brazilian-like tables reached the branch
+    # only because they were pushed by hand afterwards. Worse, the status of
+    # a pipeline is its LAST command's, so `git pull ... | tail -5` reported
+    # success whatever git did, and the loop fell through to a push that
+    # could not fast-forward.
+    #
+    # fetch + merge works on any git. In a MERGE, -X ours keeps this side on
+    # a conflicting hunk, and this side is the commit just made -- the fresh
+    # tables. (In a rebase "theirs" meant the same thing, which is why the
+    # old flag read the other way round.) Output goes to a file so each
+    # command's real exit status is tested.
     pushed=0
     for attempt in 1 2 3; do
-        if git -c core.editor=true pull --rebase --autostash -X theirs origin "$BRANCH" 2>&1 | tail -5; then
-            if git push origin "$BRANCH"; then
-                echo "  push ok on attempt $attempt"
-                pushed=1
-                break
-            fi
-        else
-            # A rebase left half-done (a conflict -X theirs could not settle)
-            # is abandoned, so the repo is never left mid-rebase.
-            if [ -d "$(git rev-parse --git-path rebase-merge)" ] || [ -d "$(git rev-parse --git-path rebase-apply)" ]; then
-                git rebase --abort || true
-            fi
+        _gl=$(mktemp)
+        if git fetch origin "$BRANCH" > "$_gl" 2>&1 \
+           && git -c core.editor=true merge --no-edit -X ours FETCH_HEAD >> "$_gl" 2>&1 \
+           && git push origin "$BRANCH" >> "$_gl" 2>&1; then
+            sed 's/^/    /' "$_gl"; rm -f "$_gl"
+            echo "  push ok on attempt $attempt"
+            pushed=1
+            break
         fi
-        echo "  pull/push failed on attempt $attempt, sleeping..."
+        sed 's/^/    /' "$_gl"; rm -f "$_gl"
+        # Never leave the repo mid-merge. --git-dir works on every git;
+        # --git-path does not (it arrived in 2.5).
+        if [ -f "$(git rev-parse --git-dir)/MERGE_HEAD" ]; then
+            git merge --abort || true
+        fi
+        echo "  fetch/merge/push failed on attempt $attempt, sleeping..."
         sleep $((attempt * 10))
     done
     if [ "$pushed" != 1 ]; then
         echo "  WARNING: the results are committed on the cluster but NOT pushed:"
         echo "    $(git log --oneline -1)"
-        echo "  Push by hand: git pull --rebase --autostash origin $BRANCH && git push origin $BRANCH"
+        echo "  Push by hand (no --autostash: this git does not have it):"
+        echo "    git fetch origin $BRANCH && git merge --no-edit -X ours FETCH_HEAD && git push origin $BRANCH"
     fi
 fi
 
