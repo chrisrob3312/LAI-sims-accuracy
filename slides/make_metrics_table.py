@@ -479,6 +479,13 @@ def write_baseline_tsv():
                 track = r.get("track", "")
                 if track not in TRACK_LABEL:
                     continue
+                # accuracy_v2.R enumerates every track whose TRUTH files exist
+                # and writes an n=0 / NA row when that track has no calls yet.
+                # The 2 x 2 fill-in run creates NATMXB truth for Brasa before
+                # its callers finish, so those placeholder rows appear in the
+                # middle of the run. They are not comparisons; drop them.
+                if r.get("n", "") in ("", "0", "NA") or r.get("delta", "") in ("", "NA"):
+                    continue
                 cohort = (model, track)
                 w.writerow(dict(
                     method=method, density=density, model=MODEL_LABEL[model],
