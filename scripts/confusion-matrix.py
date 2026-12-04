@@ -171,15 +171,37 @@ def main():
                     default=list(range(1, 23)))
     ap.add_argument("--label", default="", help="free text copied into every row")
     ap.add_argument("--out", required=True, help="output TSV")
+    ap.add_argument("--allow-inconsistent", action="store_true",
+                    help="downgrade a truth/call disagreement from fatal to a "
+                         "skip. Off by default: a combo whose files exist but "
+                         "disagree on length means something wrote them while "
+                         "they were being read, and silently dropping it "
+                         "leaves a hole in a publication table that nothing "
+                         "downstream can see.")
     a = ap.parse_args()
 
     sim_dir, workdir = Path(a.sim_dir), Path(a.workdir)
-    rows, skipped = [], 0
+    rows, skipped, absent = [], 0, 0
     for panel in a.panels:
         for chrom in a.chrs:
             m, note = one_combo(sim_dir, workdir, a.track, panel, a.gen, chrom)
             if m is None:
-                print(f"  [skip] {panel} chr{chrom}: {note}", file=sys.stderr)
+                # An absent input is a legitimate state: some arms are never
+                # run, e.g. +50 MXB for the Mexican-like cohort, whose donors
+                # would be inside that panel. An input that EXISTS but does
+                # not line up is not -- that is a race or a corruption.
+                if note.startswith("missing "):
+                    print(f"  [absent] {panel} chr{chrom}: {note}",
+                          file=sys.stderr)
+                    absent += 1
+                    continue
+                msg = (f"{panel} chr{chrom}: {note} -- inputs exist but "
+                       f"disagree. Most often this is a concurrent write to "
+                       f"{sim_dir}; re-run when nothing else is writing "
+                       f"there, or pass --allow-inconsistent to skip it.")
+                if not a.allow_inconsistent:
+                    sys.exit(f"ERROR: {msg}")
+                print(f"  [skip] {msg}", file=sys.stderr)
                 skipped += 1
                 continue
             for t in range(3):
@@ -197,8 +219,8 @@ def main():
         for r in rows:
             fh.write("\t".join(str(x) for x in r) + "\n")
     tmp.replace(out)
-    print(f"wrote {out} ({len(rows)} rows, {skipped} combos skipped)",
-          file=sys.stderr)
+    print(f"wrote {out} ({len(rows)} rows, {absent} combos absent, "
+          f"{skipped} skipped as inconsistent)", file=sys.stderr)
 
     # a readable summary of the thing we actually wanted to know
     if rows:
