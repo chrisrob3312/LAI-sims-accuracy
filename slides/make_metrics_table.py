@@ -86,16 +86,41 @@ def read_tsv(path):
 # A missing set is skipped rather than fatal, so this runs while a cohort or a
 # method is still finishing.
 SETS = [
-    # method, density, cohort label, results directory
-    ("RFMix", "WGS",      "Brazilian-like", "accuracy_pilot"),
-    ("RFMix", "GSA_chip", "Brazilian-like", "accuracy_pilot_chip_gsa"),
-    ("FLARE", "WGS",      "Brazilian-like", "accuracy_pilot_flare"),
-    ("FLARE", "GSA_chip", "Brazilian-like", "accuracy_pilot_flare_chip_gsa"),
-    ("RFMix", "WGS",      "Mexican-like",   "accuracy_pilot_MexLike"),
-    ("RFMix", "GSA_chip", "Mexican-like",   "accuracy_pilot_chip_gsa_MexLike"),
-    ("FLARE", "WGS",      "Mexican-like",   "accuracy_pilot_flare_MexLike"),
-    ("FLARE", "GSA_chip", "Mexican-like",   "accuracy_pilot_flare_chip_gsa_MexLike"),
+    # method, density, admixture MODEL, results directory
+    #
+    # The directory fixes the admixture model, NOT the donor set. Each row
+    # inside carries a `track` column naming the Indigenous American donors it
+    # was simulated from, and a directory can hold more than one track: that is
+    # how the August pilot was laid out, and it is how the 2 x 2 fill-in run
+    # (Brasa + NATMXB, MexLike + NAT) comes back. A "cell" below is therefore
+    # (model, track), never the directory alone.
+    ("RFMix", "WGS",      "Brasa",   "accuracy_pilot"),
+    ("RFMix", "GSA_chip", "Brasa",   "accuracy_pilot_chip_gsa"),
+    ("FLARE", "WGS",      "Brasa",   "accuracy_pilot_flare"),
+    ("FLARE", "GSA_chip", "Brasa",   "accuracy_pilot_flare_chip_gsa"),
+    ("RFMix", "WGS",      "MexLike", "accuracy_pilot_MexLike"),
+    ("RFMix", "GSA_chip", "MexLike", "accuracy_pilot_chip_gsa_MexLike"),
+    ("FLARE", "WGS",      "MexLike", "accuracy_pilot_flare_MexLike"),
+    ("FLARE", "GSA_chip", "MexLike", "accuracy_pilot_flare_chip_gsa_MexLike"),
 ]
+
+# The 2 x 2 the rerun was designed to fill: admixture model down, Indigenous
+# American donor set across. Until the fill-in run lands only the diagonal is
+# populated, which is exactly why ancestry fraction and donor composition
+# cannot be separated from the current data.
+MODEL_LABEL = {"Brasa": "Brazilian-like", "MexLike": "Mexican-like"}
+MODEL_SHARE = {"Brasa": "15% AMR", "MexLike": "50% AMR"}
+TRACK_LABEL = {"NAT": "HGDP donors", "NATMXB": "+ MXB donors"}
+MODEL_ORDER = ["Brasa", "MexLike"]
+TRACK_ORDER = ["NAT", "NATMXB"]
+MODEL_COLOUR = {"Brasa": ORANGE, "MexLike": TEAL}
+
+
+def cell_label(cell, short=False):
+    model, track = cell
+    if short:
+        return f"{MODEL_LABEL[model]} / {TRACK_LABEL[track]}"
+    return f"{MODEL_LABEL[model]} ({MODEL_SHARE[model]}) · {TRACK_LABEL[track]}"
 
 PANEL_ORDER = [
     ("NAT_HGDP",         "HGDP + 1KG"),
@@ -106,7 +131,6 @@ PANEL_ORDER = [
     ("NAT_HGDPMXB_FULL", "+ 50 MXB"),
 ]
 PANEL_LABEL = dict(PANEL_ORDER)
-TRACK_LABEL = {"NAT": "Brazilian-like", "NATMXB": "Mexican-like"}
 ANC_LABEL   = {"NAT": "Amerindigenous", "EUR": "European", "AFR": "African"}
 ANC_SHORT   = {"NAT": "NAT", "EUR": "EUR", "AFR": "AFR"}
 ANC_ORDER   = ["NAT", "EUR", "AFR"]
@@ -117,14 +141,31 @@ def read_set(d, fn="accuracy_summary.tsv"):
     return read_tsv(p) if p.exists() else []
 
 
-ALL = []          # (method, density, cohort, row) for every scored combo
-for _m, _d, _c, _dir in SETS:
+# (method, density, cell, row) for every scored combo, where cell is
+# (model, track) read off the row -- NOT the directory. A directory holding
+# two tracks produces two cells, which is what the 2 x 2 fill-in run gives.
+ALL = []
+_unknown = set()
+for _m, _d, _model, _dir in SETS:
     rows = read_set(_dir)
     if not rows:
         print(f"note: no {_dir}/accuracy_summary.tsv yet -- skipped")
         continue
     for _r in rows:
-        ALL.append((_m, _d, _c, _r))
+        _track = _r.get("track", "")
+        if _track not in TRACK_LABEL:
+            _unknown.add((_dir, _track))
+            continue
+        ALL.append((_m, _d, (_model, _track), _r))
+for _dir, _track in sorted(_unknown):
+    print(f"WARNING: {_dir} has rows with track={_track!r}, which is not "
+          f"NAT or NATMXB -- those rows are ignored")
+
+# Every (model, track) combination actually present, in a stable order.
+CELLS = [c for c in ((m, t) for m in MODEL_ORDER for t in TRACK_ORDER)
+         if any(cell == c for _, _, cell, _ in ALL)]
+if ALL:
+    print("cells present: " + ", ".join(cell_label(c, short=True) for c in CELLS))
 
 
 # ------------------------------------------------- derived, prevalence-free metrics
@@ -223,7 +264,7 @@ def f3(v):
 
 # ---------------------------------------------------------------- full TSV
 def write_full():
-    fieldnames = ["method", "density", "cohort", "panel_key", "panel_label",
+    fieldnames = ["method", "density", "model", "donors", "cohort", "panel_key", "panel_label",
                   "ancestry", "n_haps", "n_truth_calls", "share_of_genome",
                   "tp", "fp", "fn", "tn",
                   "recall", "recall_lo", "recall_hi",
@@ -242,7 +283,9 @@ def write_full():
                 # The cohort is the SET's, not the track column's: each cohort
                 # is scored on its own now, so every row of a set is that
                 # cohort (its track is NAT for Brasa, NATMXB for MexLike).
-                cohort=cohort,
+                model=MODEL_LABEL[cohort[0]],
+                    donors=TRACK_LABEL[cohort[1]],
+                    cohort=cell_label(cohort, short=True),
                 panel_key=r["panel"],
                 panel_label=PANEL_LABEL.get(r["panel"], r["panel"]),
                 ancestry=ANC_LABEL.get(r["ancestry"], r["ancestry"]),
@@ -279,7 +322,7 @@ def write_overall():
     to dominate its genome. Use balanced accuracy in the per-ancestry table for
     a comparison that is free of both effects.
     """
-    fieldnames = ["method", "density", "cohort", "panel_key", "panel_label",
+    fieldnames = ["method", "density", "model", "donors", "cohort", "panel_key", "panel_label",
                   "n_calls_scored", "n_correct", "per_site_accuracy",
                   "mean_balanced_accuracy"]
     rows = []
@@ -289,7 +332,9 @@ def write_overall():
                if (m2, d2, c2, r["panel"]) == (method, density, cohort, panel)]
         bal = [b for b in bal if b is not None]
         rows.append(dict(
-            method=method, density=density, cohort=cohort, panel_key=panel,
+            method=method, density=density, model=MODEL_LABEL[cohort[0]],
+                    donors=TRACK_LABEL[cohort[1]],
+                    cohort=cell_label(cohort, short=True), panel_key=panel,
             panel_label=PANEL_LABEL.get(panel, panel),
             n_calls_scored=t["n"], n_correct=t["tp"],
             per_site_accuracy=f4(t["tp"] / t["n"] if t["n"] else None),
@@ -334,7 +379,7 @@ def ancestry_rows(panel=HEADLINE_PANEL):
     """One row per (method, density, cohort, ancestry) for one panel."""
     out = []
     for method, density, _ in ARMS:
-        for cohort in ("Brazilian-like", "Mexican-like"):
+        for cohort in CELLS:
             for anc in ANC_ORDER:
                 hit = next(((m, d, c, r) for m, d, c, r in ALL
                             if m == method and d == density and c == cohort
@@ -342,13 +387,15 @@ def ancestry_rows(panel=HEADLINE_PANEL):
                            None)
                 if hit is None:
                     continue
+                # `cohort` stays the (model, track) tuple here: the renderers
+                # index rows by it. Only the TSV writers turn it into labels.
                 out.append(dict(method=method, density=density, cohort=cohort,
                                 ancestry=anc, panel=panel, **derive(*hit)))
     return out
 
 
 def write_ancestry_tsv(rows):
-    fieldnames = ["method", "density", "cohort", "ancestry", "panel",
+    fieldnames = ["method", "density", "model", "donors", "cohort", "ancestry", "panel",
                   "share_of_genome", "recall", "precision", "f1",
                   "specificity", "false_positive_rate", "balanced_accuracy",
                   "per_site_accuracy_one_vs_rest", "arm_per_site_accuracy"]
@@ -357,7 +404,9 @@ def write_ancestry_tsv(rows):
         w.writeheader()
         for r in rows:
             w.writerow(dict(
-                method=r["method"], density=r["density"], cohort=r["cohort"],
+                method=r["method"], density=r["density"], model=MODEL_LABEL[r["cohort"][0]],
+                donors=TRACK_LABEL[r["cohort"][1]],
+                cohort=cell_label(r["cohort"], short=True),
                 ancestry=ANC_LABEL[r["ancestry"]], panel=r["panel"],
                 share_of_genome=f4(r["share"]),
                 recall=f4(r["recall"]), precision=f4(r["precision"]),
@@ -376,7 +425,7 @@ def write_method_tsv():
     rerun added. One row per (cohort, density, panel)."""
     idx = {(m, d, c, r["panel"]): (m, d, c, r)
            for m, d, c, r in ALL if r["ancestry"] == "NAT"}
-    fieldnames = ["cohort", "density", "panel_key", "panel_label",
+    fieldnames = ["model", "donors", "cohort", "density", "panel_key", "panel_label",
                   "RFMix_recall", "RFMix_precision", "RFMix_f1", "RFMix_bal_acc",
                   "FLARE_recall", "FLARE_precision", "FLARE_f1", "FLARE_bal_acc",
                   "f1_difference_RFMix_minus_FLARE"]
@@ -384,7 +433,7 @@ def write_method_tsv():
         w = csv.DictWriter(f, fieldnames=fieldnames, delimiter="\t")
         w.writeheader()
         n = 0
-        for cohort in ("Brazilian-like", "Mexican-like"):
+        for cohort in CELLS:
             for density in ("WGS", "GSA_chip"):
                 for panel_key, panel_lbl in PANEL_ORDER:
                     a = idx.get(("RFMix", density, cohort, panel_key))
@@ -392,7 +441,9 @@ def write_method_tsv():
                     if a is None and b is None:
                         continue
                     row = {k: "" for k in fieldnames}
-                    row.update(cohort=cohort, density=density,
+                    row.update(model=MODEL_LABEL[cohort[0]],
+                    donors=TRACK_LABEL[cohort[1]],
+                    cohort=cell_label(cohort, short=True), density=density,
                                panel_key=panel_key, panel_label=panel_lbl)
                     for tag, hit in (("RFMix", a), ("FLARE", b)):
                         if hit is None:
@@ -413,17 +464,26 @@ def write_method_tsv():
 def write_baseline_tsv():
     """Each panel against NAT_HGDP, paired by (chromosome x haplotype) block:
     the mean difference in per-block recall, with Bonferroni-corrected p."""
-    fieldnames = ["method", "density", "cohort", "panel_key", "panel_label",
+    fieldnames = ["method", "density", "model", "donors", "cohort", "panel_key", "panel_label",
                   "ancestry", "n_blocks", "baseline_mean", "panel_mean",
                   "difference", "wilcoxon_p", "bonferroni_p", "significance"]
     with open(OUT_T / "publication_table_panel_vs_baseline.tsv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fieldnames, delimiter="\t")
         w.writeheader()
         n = 0
-        for method, density, cohort, d in SETS:
+        # SETS carries the MODEL; the cell comes from each row's track, the
+        # same rule the summary loader uses, so a directory holding two tracks
+        # produces two sets of comparisons rather than one mislabelled set.
+        for method, density, model, d in SETS:
             for r in read_set(d, "panel_vs_baseline.tsv"):
+                track = r.get("track", "")
+                if track not in TRACK_LABEL:
+                    continue
+                cohort = (model, track)
                 w.writerow(dict(
-                    method=method, density=density, cohort=cohort,
+                    method=method, density=density, model=MODEL_LABEL[model],
+                    donors=TRACK_LABEL[track],
+                    cohort=cell_label(cohort, short=True),
                     panel_key=r["panel"],
                     panel_label=PANEL_LABEL.get(r["panel"], r["panel"]),
                     ancestry=ANC_LABEL.get(r["ancestry"], r["ancestry"]),
@@ -554,42 +614,76 @@ def _metric_cells(v, flag=None):
     return cells, bold
 
 
-def _render_banded(stem, corner, row_label_header, row_keys, row_label,
-                   lookup, best_by, footer, fig_w, col0=0.21):
-    """Four arm bands x the given rows, five metrics per cohort.
+def cell_groups():
+    """How to split the cells across rendered tables.
 
-    lookup(method, density, cohort, row_key) -> metrics dict or None
-    best_by(method, density, cohort) -> {metric: value to bold} or None
+    Five metric columns per cell is already wide at two cells. Once the 2 x 2
+    fill-in run lands there are four, and 21 columns will not render legibly,
+    so the tables split by admixture model: each one then shows that model's
+    two donor sets side by side, which is the comparison the 2 x 2 exists to
+    make. With two cells or fewer nothing changes.
     """
+    if len(CELLS) <= 2:
+        return [("", CELLS)]
+    out = []
+    for model in MODEL_ORDER:
+        group = [c for c in CELLS if c[0] == model]
+        if group:
+            out.append((f"_{model.lower()}", group))
+    return out
+
+
+def _render_banded(stem, corner, row_label_header, row_keys, row_label,
+                   lookup, best_by, footer, fig_w, col0=0.21, cells=None):
+    """Four arm bands x the given rows, five metrics per cell.
+
+    lookup(method, density, cell, row_key) -> metrics dict or None
+    best_by(method, density, cell) -> {metric: value to bold} or None
+    """
+    cells_shown = CELLS if cells is None else cells
     bands = []
     for method, density, band_label in ARMS:
-        best = {c: (best_by(method, density, c) or {})
-                for c in ("Brazilian-like", "Mexican-like")}
+        best = {c: (best_by(method, density, c) or {}) for c in cells_shown}
         rows = []
         for key in row_keys:
-            cells, bold = [row_label(key)], [False]
+            crow, bold = [row_label(key)], [False]
             empty = True
-            for cohort in ("Brazilian-like", "Mexican-like"):
+            for cohort in cells_shown:
                 v = lookup(method, density, cohort, key)
                 c, b = _metric_cells(
                     v, flag=lambda m, x, _c=cohort: best[_c].get(m) == x)
-                cells += c; bold += b
+                crow += c; bold += b
                 if v:
                     empty = False
             if not empty:
-                rows.append({"cells": cells, "bold": bold})
+                rows.append({"cells": crow, "bold": bold})
         if rows:
             bands.append((f"  {band_label}", rows))
+    if not bands:
+        print(f"note: nothing to render for {stem}")
+        return
 
     n_metrics = len(METRICS)
-    w = (1.0 - col0) / (2 * n_metrics)
+    n_cells = len(cells_shown)
+    w = (1.0 - col0) / (n_cells * n_metrics)
+    # One banner per cell, coloured by its admixture model. With the 2 x 2
+    # split above, a table's banners are the two donor sets of one model, so
+    # the banner says which donors rather than which cohort.
+    banners = []
+    one_model = len({c[0] for c in cells_shown}) == 1
+    for i, c in enumerate(cells_shown):
+        label = TRACK_LABEL[c[1]] if one_model else cell_label(c, short=True)
+        banners.append((1 + i * n_metrics, 1 + (i + 1) * n_metrics,
+                        label, MODEL_COLOUR[c[0]]))
+    if one_model:
+        # The corner is two lines high, so replace it rather than prepend --
+        # the row-label header already says what the rows are.
+        corner = f"{MODEL_LABEL[cells_shown[0][0]]}\ncohort"
     render_table(
-        stem, corner,
-        [(1, 1 + n_metrics, "Brazilian-like cohort", ORANGE),
-         (1 + n_metrics, 1 + 2 * n_metrics, "Mexican-like cohort", TEAL)],
-        [row_label_header] + list(MLABELS) * 2,
-        [col0] + [w] * (2 * n_metrics),
-        bands, footer, fig_w=fig_w)
+        stem, corner, banners,
+        [row_label_header] + list(MLABELS) * n_cells,
+        [col0] + [w] * (n_cells * n_metrics),
+        bands, footer, fig_w=fig_w + 2.0 * max(0, n_cells - 2))
 
 
 _METRIC_NOTE = (
@@ -614,13 +708,14 @@ def render_ancestry(rows):
 
     acc = {}
     for method, density, _ in ARMS:
-        for cohort in ("Brazilian-like", "Mexican-like"):
+        for cohort in CELLS:
             r = idx.get((method, density, cohort, "NAT"))
             if r:
                 acc[(method, density, cohort)] = r["overall_accuracy"]
 
-    render_table_wrapper = _render_banded(
-        "publication_table_ancestry",
+    for suffix, group in cell_groups():
+        _render_banded(
+            "publication_table_ancestry" + suffix,
         "Accuracy by\nancestry",
         "Ancestry", ANC_ORDER, lambda a: ANC_SHORT[a],
         lookup, best_by,
@@ -628,8 +723,7 @@ def render_ancestry(rows):
         "FLARE · 30 simulated individuals per cohort · all 22 autosomes.\n" + _METRIC_NOTE + "\n"
         "Genome shares: Brazilian-like NAT 14.9%, EUR 60.3%, AFR 24.8%; Mexican-like NAT 50.5%, EUR 44.3%, AFR 5.2%. "
         "RFMix and FLARE are NOT scored on the same sites (see the caption file).",
-        fig_w=15.5)
-    return render_table_wrapper
+            fig_w=15.5, cells=group)
 
 
 # -------------------------------------------------------- rendered: by panel
@@ -651,8 +745,9 @@ def render_panel(method_rows):
                 out[metric] = max(vals)
         return out
 
-    return _render_banded(
-        "publication_table_panel",
+    for suffix, group in cell_groups():
+        _render_banded(
+            "publication_table_panel" + suffix,
         "Indigenous American\n(AMR / NAT) accuracy",
         "Reference panel", PANEL_RENDER, lambda p: PANEL_SHORT[p],
         lookup, best_by,
@@ -661,14 +756,14 @@ def render_panel(method_rows):
         "The first four panels KEEP the 31 HGDP genomes and add to them; the last two REPLACE them. "
         "+ 50 MXB is Brazilian-like only -- its extra MXB genomes are the Mexican-like cohort's own donors.\n" +
         _METRIC_NOTE,
-        fig_w=15.5)
+            fig_w=15.5, cells=group)
 
 
 def panel_rows():
     """One row per (method, density, cohort, panel) for Indigenous American."""
     out = []
     for method, density, _ in ARMS:
-        for cohort in ("Brazilian-like", "Mexican-like"):
+        for cohort in CELLS:
             for panel in PANEL_RENDER:
                 hit = next(((m, d, c, r) for m, d, c, r in ALL
                             if m == method and d == density and c == cohort
@@ -676,13 +771,14 @@ def panel_rows():
                            None)
                 if hit is None:
                     continue
+                # as in ancestry_rows: keep the (model, track) tuple here.
                 out.append(dict(method=method, density=density, cohort=cohort,
                                 panel_key=panel, **derive(*hit)))
     return out
 
 
 def write_panel_tsv(rows):
-    fieldnames = ["method", "density", "cohort", "panel_key", "panel_label",
+    fieldnames = ["method", "density", "model", "donors", "cohort", "panel_key", "panel_label",
                   "recall", "precision", "f1", "specificity",
                   "balanced_accuracy", "per_site_accuracy_one_vs_rest"]
     with open(OUT_T / "publication_table_panel.tsv", "w", newline="") as f:
@@ -690,7 +786,9 @@ def write_panel_tsv(rows):
         w.writeheader()
         for r in rows:
             w.writerow(dict(
-                method=r["method"], density=r["density"], cohort=r["cohort"],
+                method=r["method"], density=r["density"], model=MODEL_LABEL[r["cohort"][0]],
+                donors=TRACK_LABEL[r["cohort"][1]],
+                cohort=cell_label(r["cohort"], short=True),
                 panel_key=r["panel_key"],
                 panel_label=PANEL_LABEL.get(r["panel_key"], r["panel_key"]),
                 recall=f4(r["recall"]), precision=f4(r["precision"]),
@@ -739,7 +837,7 @@ def render_tpr(rows):
             cells = [ANC_SHORT[anc], HM_RANGE.get(anc, "—")]
             bold = [False, False]
             empty = True
-            for cohort in ("Brazilian-like", "Mexican-like"):
+            for cohort in CELLS:
                 r = idx.get((method, density, cohort, anc))
                 if r is None or r["tpr_mean"] is None:
                     cells += ["—", "—"]; bold += [False] * 2
@@ -783,7 +881,7 @@ def render_tpr(rows):
 
 
 def write_tpr_tsv(rows):
-    fieldnames = ["method", "density", "cohort", "ancestry", "panel",
+    fieldnames = ["method", "density", "model", "donors", "cohort", "ancestry", "panel",
                   "tpr_mean_per_stratum", "tpr_sd_per_stratum", "n_strata",
                   "tpr_mean_ci_lo", "tpr_mean_ci_hi",
                   "tpr_pooled", "tpr_pooled_ci_lo", "tpr_pooled_ci_hi",
@@ -795,7 +893,9 @@ def write_tpr_tsv(rows):
             se = (r["tpr_sd"] / (r["n_strata"] ** 0.5)
                   if r["tpr_sd"] is not None and r["n_strata"] else None)
             w.writerow(dict(
-                method=r["method"], density=r["density"], cohort=r["cohort"],
+                method=r["method"], density=r["density"], model=MODEL_LABEL[r["cohort"][0]],
+                donors=TRACK_LABEL[r["cohort"][1]],
+                cohort=cell_label(r["cohort"], short=True),
                 ancestry=ANC_LABEL[r["ancestry"]], panel=r["panel"],
                 tpr_mean_per_stratum=f4(r["tpr_mean"]),
                 tpr_sd_per_stratum=f4(r["tpr_sd"]),

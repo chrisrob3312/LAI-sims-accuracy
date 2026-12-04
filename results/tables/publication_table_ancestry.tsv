@@ -1,25 +1,25 @@
-method	density	cohort	ancestry	panel	share_of_genome	recall	precision	f1	specificity	false_positive_rate	balanced_accuracy	per_site_accuracy_one_vs_rest	arm_per_site_accuracy
-RFMix	WGS	Brazilian-like	Amerindigenous	NAT_HOMOG	0.1491	0.9440	0.9813	0.9623	0.9968	0.0032	0.9704	0.9890	0.9801
-RFMix	WGS	Brazilian-like	European	NAT_HOMOG	0.6027	0.9851	0.9840	0.9846	0.9757	0.0243	0.9804	0.9814	0.9801
-RFMix	WGS	Brazilian-like	African	NAT_HOMOG	0.2482	0.9894	0.9699	0.9795	0.9898	0.0102	0.9896	0.9897	0.9801
-RFMix	WGS	Mexican-like	Amerindigenous	NAT_HOMOG	0.5045	0.9551	0.9867	0.9706	0.9869	0.0131	0.9710	0.9709	0.9658
-RFMix	WGS	Mexican-like	European	NAT_HOMOG	0.4432	0.9761	0.9553	0.9656	0.9636	0.0364	0.9699	0.9692	0.9658
-RFMix	WGS	Mexican-like	African	NAT_HOMOG	0.0522	0.9826	0.8738	0.9250	0.9922	0.0078	0.9874	0.9917	0.9658
-RFMix	GSA_chip	Brazilian-like	Amerindigenous	NAT_HOMOG	0.1500	0.9368	0.9642	0.9503	0.9939	0.0061	0.9653	0.9853	0.9709
-RFMix	GSA_chip	Brazilian-like	European	NAT_HOMOG	0.6022	0.9754	0.9795	0.9774	0.9691	0.0309	0.9722	0.9729	0.9709
-RFMix	GSA_chip	Brazilian-like	African	NAT_HOMOG	0.2478	0.9808	0.9546	0.9675	0.9846	0.0154	0.9827	0.9837	0.9709
-RFMix	GSA_chip	Mexican-like	Amerindigenous	NAT_HOMOG	0.5059	0.9499	0.9722	0.9610	0.9722	0.0278	0.9611	0.9609	0.9541
-RFMix	GSA_chip	Mexican-like	European	NAT_HOMOG	0.4410	0.9573	0.9488	0.9530	0.9592	0.0408	0.9583	0.9584	0.9541
-RFMix	GSA_chip	Mexican-like	African	NAT_HOMOG	0.0531	0.9683	0.8461	0.9031	0.9901	0.0099	0.9792	0.9890	0.9541
-FLARE	WGS	Brazilian-like	Amerindigenous	NAT_HOMOG	0.1491	0.9368	0.9796	0.9577	0.9966	0.0034	0.9667	0.9877	0.9763
-FLARE	WGS	Brazilian-like	European	NAT_HOMOG	0.6028	0.9815	0.9827	0.9821	0.9737	0.0263	0.9776	0.9784	0.9763
-FLARE	WGS	Brazilian-like	African	NAT_HOMOG	0.2482	0.9876	0.9597	0.9734	0.9863	0.0137	0.9869	0.9866	0.9763
-FLARE	WGS	Mexican-like	Amerindigenous	NAT_HOMOG	0.5049	0.9515	0.9880	0.9694	0.9882	0.0118	0.9699	0.9697	0.9627
-FLARE	WGS	Mexican-like	European	NAT_HOMOG	0.4427	0.9734	0.9512	0.9622	0.9604	0.0396	0.9669	0.9661	0.9627
-FLARE	WGS	Mexican-like	African	NAT_HOMOG	0.0524	0.9808	0.8462	0.9086	0.9901	0.0099	0.9855	0.9897	0.9627
-FLARE	GSA_chip	Brazilian-like	Amerindigenous	NAT_HOMOG	0.1499	0.8894	0.9751	0.9303	0.9960	0.0040	0.9427	0.9800	0.9645
-FLARE	GSA_chip	Brazilian-like	European	NAT_HOMOG	0.6019	0.9793	0.9665	0.9729	0.9487	0.0513	0.9640	0.9671	0.9645
-FLARE	GSA_chip	Brazilian-like	African	NAT_HOMOG	0.2482	0.9740	0.9537	0.9637	0.9844	0.0156	0.9792	0.9818	0.9645
-FLARE	GSA_chip	Mexican-like	Amerindigenous	NAT_HOMOG	0.5063	0.9298	0.9762	0.9524	0.9767	0.0233	0.9533	0.9530	0.9468
-FLARE	GSA_chip	Mexican-like	European	NAT_HOMOG	0.4404	0.9664	0.9257	0.9456	0.9390	0.0610	0.9527	0.9511	0.9468
-FLARE	GSA_chip	Mexican-like	African	NAT_HOMOG	0.0533	0.9454	0.8691	0.9056	0.9920	0.0080	0.9687	0.9895	0.9468
+method	density	model	donors	cohort	ancestry	panel	share_of_genome	recall	precision	f1	specificity	false_positive_rate	balanced_accuracy	per_site_accuracy_one_vs_rest	arm_per_site_accuracy
+RFMix	WGS	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	Amerindigenous	NAT_HOMOG	0.1491	0.9440	0.9813	0.9623	0.9968	0.0032	0.9704	0.9890	0.9801
+RFMix	WGS	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	European	NAT_HOMOG	0.6027	0.9851	0.9840	0.9846	0.9757	0.0243	0.9804	0.9814	0.9801
+RFMix	WGS	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	African	NAT_HOMOG	0.2482	0.9894	0.9699	0.9795	0.9898	0.0102	0.9896	0.9897	0.9801
+RFMix	WGS	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	Amerindigenous	NAT_HOMOG	0.5045	0.9551	0.9867	0.9706	0.9869	0.0131	0.9710	0.9709	0.9658
+RFMix	WGS	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	European	NAT_HOMOG	0.4432	0.9761	0.9553	0.9656	0.9636	0.0364	0.9699	0.9692	0.9658
+RFMix	WGS	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	African	NAT_HOMOG	0.0522	0.9826	0.8738	0.9250	0.9922	0.0078	0.9874	0.9917	0.9658
+RFMix	GSA_chip	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	Amerindigenous	NAT_HOMOG	0.1500	0.9368	0.9642	0.9503	0.9939	0.0061	0.9653	0.9853	0.9709
+RFMix	GSA_chip	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	European	NAT_HOMOG	0.6022	0.9754	0.9795	0.9774	0.9691	0.0309	0.9722	0.9729	0.9709
+RFMix	GSA_chip	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	African	NAT_HOMOG	0.2478	0.9808	0.9546	0.9675	0.9846	0.0154	0.9827	0.9837	0.9709
+RFMix	GSA_chip	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	Amerindigenous	NAT_HOMOG	0.5059	0.9499	0.9722	0.9610	0.9722	0.0278	0.9611	0.9609	0.9541
+RFMix	GSA_chip	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	European	NAT_HOMOG	0.4410	0.9573	0.9488	0.9530	0.9592	0.0408	0.9583	0.9584	0.9541
+RFMix	GSA_chip	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	African	NAT_HOMOG	0.0531	0.9683	0.8461	0.9031	0.9901	0.0099	0.9792	0.9890	0.9541
+FLARE	WGS	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	Amerindigenous	NAT_HOMOG	0.1491	0.9368	0.9796	0.9577	0.9966	0.0034	0.9667	0.9877	0.9763
+FLARE	WGS	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	European	NAT_HOMOG	0.6028	0.9815	0.9827	0.9821	0.9737	0.0263	0.9776	0.9784	0.9763
+FLARE	WGS	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	African	NAT_HOMOG	0.2482	0.9876	0.9597	0.9734	0.9863	0.0137	0.9869	0.9866	0.9763
+FLARE	WGS	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	Amerindigenous	NAT_HOMOG	0.5049	0.9515	0.9880	0.9694	0.9882	0.0118	0.9699	0.9697	0.9627
+FLARE	WGS	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	European	NAT_HOMOG	0.4427	0.9734	0.9512	0.9622	0.9604	0.0396	0.9669	0.9661	0.9627
+FLARE	WGS	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	African	NAT_HOMOG	0.0524	0.9808	0.8462	0.9086	0.9901	0.0099	0.9855	0.9897	0.9627
+FLARE	GSA_chip	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	Amerindigenous	NAT_HOMOG	0.1499	0.8894	0.9751	0.9303	0.9960	0.0040	0.9427	0.9800	0.9645
+FLARE	GSA_chip	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	European	NAT_HOMOG	0.6019	0.9793	0.9665	0.9729	0.9487	0.0513	0.9640	0.9671	0.9645
+FLARE	GSA_chip	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	African	NAT_HOMOG	0.2482	0.9740	0.9537	0.9637	0.9844	0.0156	0.9792	0.9818	0.9645
+FLARE	GSA_chip	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	Amerindigenous	NAT_HOMOG	0.5063	0.9298	0.9762	0.9524	0.9767	0.0233	0.9533	0.9530	0.9468
+FLARE	GSA_chip	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	European	NAT_HOMOG	0.4404	0.9664	0.9257	0.9456	0.9390	0.0610	0.9527	0.9511	0.9468
+FLARE	GSA_chip	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	African	NAT_HOMOG	0.0533	0.9454	0.8691	0.9056	0.9920	0.0080	0.9687	0.9895	0.9468

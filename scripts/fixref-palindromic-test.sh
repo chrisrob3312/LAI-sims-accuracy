@@ -57,9 +57,11 @@ command -v bcftools > /dev/null || { echo "ERROR: bcftools not on PATH -- activa
 # 1a step 3 writes the normalised, pre-fixref MXB calls; step 4 is the fixref
 # this test re-runs two ways. Look the names up rather than assume them, and
 # say which file was used.
-HG38="${HG38:-}"
+# 1a calls it REF_FA, and its default path says b38 rather than hg38 or
+# GRCh38, so take the variable's default rather than pattern-matching a path.
+HG38="${HG38:-${REF_FA:-}}"
 if [ -z "$HG38" ]; then
-    HG38=$(grep -hoE '/[^ "]*(GRCh38|hg38)[^ "]*\.fa(sta)?' \
+    HG38=$(sed -n 's/^REF_FA="\${REF_FA:-\(.*\)}"$/\1/p' \
              "$(dirname "$0")/../1a_prep-mxb-liftover_clm.sh" 2>/dev/null | head -1 || true)
 fi
 echo "[fixref-test] hg38 reference: ${HG38:-NOT FOUND}"

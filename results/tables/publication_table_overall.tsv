@@ -1,45 +1,45 @@
-method	density	cohort	panel_key	panel_label	n_calls_scored	n_correct	per_site_accuracy	mean_balanced_accuracy
-FLARE	GSA_chip	Brazilian-like	NAT_HGDP	HGDP + 1KG	7367040	7105354	0.9645	0.9634
-FLARE	GSA_chip	Brazilian-like	NAT_PEL	+ PEL (Peru)	8538300	8169377	0.9568	0.9576
-FLARE	GSA_chip	Brazilian-like	NAT_PEL_EAS	+ PEL + EAS	12185820	11567525	0.9493	0.9395
-FLARE	GSA_chip	Brazilian-like	NAT_HGDPMXB	+ 25 MXB	7991520	7707607	0.9645	0.9626
-FLARE	GSA_chip	Brazilian-like	NAT_HOMOG	Homog. Q≥0.94	8612220	8306232	0.9645	0.9620
-FLARE	GSA_chip	Brazilian-like	NAT_HGDPMXB_FULL	+ 50 MXB	8496120	8191923	0.9642	0.9621
-FLARE	WGS	Brazilian-like	NAT_HGDP	HGDP + 1KG	212100240	206831535	0.9752	0.9763
-FLARE	WGS	Brazilian-like	NAT_PEL	+ PEL (Peru)	241758840	235010382	0.9721	0.9739
-FLARE	WGS	Brazilian-like	NAT_PEL_EAS	+ PEL + EAS	326613840	317443724	0.9719	0.9703
-FLARE	WGS	Brazilian-like	NAT_HGDPMXB	+ 25 MXB	227506260	222147070	0.9764	0.9774
-FLARE	WGS	Brazilian-like	NAT_HOMOG	Homog. Q≥0.94	241974780	236251697	0.9763	0.9771
-FLARE	WGS	Brazilian-like	NAT_HGDPMXB_FULL	+ 50 MXB	239389140	233806987	0.9767	0.9775
-RFMix	GSA_chip	Brazilian-like	NAT_HGDP	HGDP + 1KG	20400360	19795435	0.9703	0.9725
-RFMix	GSA_chip	Brazilian-like	NAT_PEL	+ PEL (Peru)	20400360	19792682	0.9702	0.9720
-RFMix	GSA_chip	Brazilian-like	NAT_PEL_EAS	+ PEL + EAS	20400360	19712815	0.9663	0.9683
-RFMix	GSA_chip	Brazilian-like	NAT_HGDPMXB	+ 25 MXB	20400360	19803597	0.9707	0.9732
-RFMix	GSA_chip	Brazilian-like	NAT_HOMOG	Homog. Q≥0.94	20400360	19807525	0.9709	0.9734
-RFMix	GSA_chip	Brazilian-like	NAT_HGDPMXB_FULL	+ 50 MXB	20400360	19805110	0.9708	0.9735
-RFMix	WGS	Brazilian-like	NAT_HGDP	HGDP + 1KG	1402127100	1373473475	0.9796	0.9793
-RFMix	WGS	Brazilian-like	NAT_PEL	+ PEL (Peru)	1402127100	1373433183	0.9795	0.9791
-RFMix	WGS	Brazilian-like	NAT_PEL_EAS	+ PEL + EAS	1402127100	1371799251	0.9784	0.9785
-RFMix	WGS	Brazilian-like	NAT_HGDPMXB	+ 25 MXB	1402127100	1374137445	0.9800	0.9800
-RFMix	WGS	Brazilian-like	NAT_HOMOG	Homog. Q≥0.94	1402127100	1374156278	0.9801	0.9802
-RFMix	WGS	Brazilian-like	NAT_HGDPMXB_FULL	+ 50 MXB	1402127100	1373932644	0.9799	0.9800
-FLARE	GSA_chip	Mexican-like	NAT_HGDP	HGDP + 1KG	7367040	6948295	0.9432	0.9533
-FLARE	GSA_chip	Mexican-like	NAT_PEL	+ PEL (Peru)	8538300	7864052	0.9210	0.9379
-FLARE	GSA_chip	Mexican-like	NAT_PEL_EAS	+ PEL + EAS	12185820	11104973	0.9113	0.9383
-FLARE	GSA_chip	Mexican-like	NAT_HGDPMXB	+ 25 MXB	7991520	7566418	0.9468	0.9573
-FLARE	GSA_chip	Mexican-like	NAT_HOMOG	Homog. Q≥0.94	8612220	8153784	0.9468	0.9582
-FLARE	WGS	Mexican-like	NAT_HGDP	HGDP + 1KG	212100240	203222451	0.9581	0.9705
-FLARE	WGS	Mexican-like	NAT_PEL	+ PEL (Peru)	241758840	229087835	0.9476	0.9623
-FLARE	WGS	Mexican-like	NAT_PEL_EAS	+ PEL + EAS	326613840	310265794	0.9499	0.9666
-FLARE	WGS	Mexican-like	NAT_HGDPMXB	+ 25 MXB	227506260	218922619	0.9623	0.9734
-FLARE	WGS	Mexican-like	NAT_HOMOG	Homog. Q≥0.94	241974780	232955857	0.9627	0.9741
-RFMix	GSA_chip	Mexican-like	NAT_HGDP	HGDP + 1KG	20400360	19430536	0.9525	0.9648
-RFMix	GSA_chip	Mexican-like	NAT_PEL	+ PEL (Peru)	20400360	19428075	0.9523	0.9651
-RFMix	GSA_chip	Mexican-like	NAT_PEL_EAS	+ PEL + EAS	20400360	19238224	0.9430	0.9588
-RFMix	GSA_chip	Mexican-like	NAT_HGDPMXB	+ 25 MXB	20400360	19450736	0.9535	0.9656
-RFMix	GSA_chip	Mexican-like	NAT_HOMOG	Homog. Q≥0.94	20400360	19464864	0.9541	0.9662
-RFMix	WGS	Mexican-like	NAT_HGDP	HGDP + 1KG	1402127100	1353029273	0.9650	0.9752
-RFMix	WGS	Mexican-like	NAT_PEL	+ PEL (Peru)	1402127100	1352803604	0.9648	0.9756
-RFMix	WGS	Mexican-like	NAT_PEL_EAS	+ PEL + EAS	1402127100	1349480065	0.9625	0.9745
-RFMix	WGS	Mexican-like	NAT_HGDPMXB	+ 25 MXB	1402127100	1354130627	0.9658	0.9759
-RFMix	WGS	Mexican-like	NAT_HOMOG	Homog. Q≥0.94	1402127100	1354239814	0.9658	0.9761
+method	density	model	donors	cohort	panel_key	panel_label	n_calls_scored	n_correct	per_site_accuracy	mean_balanced_accuracy
+FLARE	GSA_chip	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	NAT_HGDP	HGDP + 1KG	7367040	7105354	0.9645	0.9634
+FLARE	GSA_chip	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	NAT_PEL	+ PEL (Peru)	8538300	8169377	0.9568	0.9576
+FLARE	GSA_chip	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	NAT_PEL_EAS	+ PEL + EAS	12185820	11567525	0.9493	0.9395
+FLARE	GSA_chip	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	NAT_HGDPMXB	+ 25 MXB	7991520	7707607	0.9645	0.9626
+FLARE	GSA_chip	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	NAT_HOMOG	Homog. Q≥0.94	8612220	8306232	0.9645	0.9620
+FLARE	GSA_chip	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	NAT_HGDPMXB_FULL	+ 50 MXB	8496120	8191923	0.9642	0.9621
+FLARE	WGS	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	NAT_HGDP	HGDP + 1KG	212100240	206831535	0.9752	0.9763
+FLARE	WGS	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	NAT_PEL	+ PEL (Peru)	241758840	235010382	0.9721	0.9739
+FLARE	WGS	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	NAT_PEL_EAS	+ PEL + EAS	326613840	317443724	0.9719	0.9703
+FLARE	WGS	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	NAT_HGDPMXB	+ 25 MXB	227506260	222147070	0.9764	0.9774
+FLARE	WGS	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	NAT_HOMOG	Homog. Q≥0.94	241974780	236251697	0.9763	0.9771
+FLARE	WGS	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	NAT_HGDPMXB_FULL	+ 50 MXB	239389140	233806987	0.9767	0.9775
+RFMix	GSA_chip	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	NAT_HGDP	HGDP + 1KG	20400360	19795435	0.9703	0.9725
+RFMix	GSA_chip	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	NAT_PEL	+ PEL (Peru)	20400360	19792682	0.9702	0.9720
+RFMix	GSA_chip	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	NAT_PEL_EAS	+ PEL + EAS	20400360	19712815	0.9663	0.9683
+RFMix	GSA_chip	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	NAT_HGDPMXB	+ 25 MXB	20400360	19803597	0.9707	0.9732
+RFMix	GSA_chip	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	NAT_HOMOG	Homog. Q≥0.94	20400360	19807525	0.9709	0.9734
+RFMix	GSA_chip	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	NAT_HGDPMXB_FULL	+ 50 MXB	20400360	19805110	0.9708	0.9735
+RFMix	WGS	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	NAT_HGDP	HGDP + 1KG	1402127100	1373473475	0.9796	0.9793
+RFMix	WGS	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	NAT_PEL	+ PEL (Peru)	1402127100	1373433183	0.9795	0.9791
+RFMix	WGS	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	NAT_PEL_EAS	+ PEL + EAS	1402127100	1371799251	0.9784	0.9785
+RFMix	WGS	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	NAT_HGDPMXB	+ 25 MXB	1402127100	1374137445	0.9800	0.9800
+RFMix	WGS	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	NAT_HOMOG	Homog. Q≥0.94	1402127100	1374156278	0.9801	0.9802
+RFMix	WGS	Brazilian-like	HGDP donors	Brazilian-like / HGDP donors	NAT_HGDPMXB_FULL	+ 50 MXB	1402127100	1373932644	0.9799	0.9800
+FLARE	GSA_chip	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	NAT_HGDP	HGDP + 1KG	7367040	6948295	0.9432	0.9533
+FLARE	GSA_chip	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	NAT_PEL	+ PEL (Peru)	8538300	7864052	0.9210	0.9379
+FLARE	GSA_chip	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	NAT_PEL_EAS	+ PEL + EAS	12185820	11104973	0.9113	0.9383
+FLARE	GSA_chip	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	NAT_HGDPMXB	+ 25 MXB	7991520	7566418	0.9468	0.9573
+FLARE	GSA_chip	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	NAT_HOMOG	Homog. Q≥0.94	8612220	8153784	0.9468	0.9582
+FLARE	WGS	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	NAT_HGDP	HGDP + 1KG	212100240	203222451	0.9581	0.9705
+FLARE	WGS	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	NAT_PEL	+ PEL (Peru)	241758840	229087835	0.9476	0.9623
+FLARE	WGS	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	NAT_PEL_EAS	+ PEL + EAS	326613840	310265794	0.9499	0.9666
+FLARE	WGS	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	NAT_HGDPMXB	+ 25 MXB	227506260	218922619	0.9623	0.9734
+FLARE	WGS	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	NAT_HOMOG	Homog. Q≥0.94	241974780	232955857	0.9627	0.9741
+RFMix	GSA_chip	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	NAT_HGDP	HGDP + 1KG	20400360	19430536	0.9525	0.9648
+RFMix	GSA_chip	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	NAT_PEL	+ PEL (Peru)	20400360	19428075	0.9523	0.9651
+RFMix	GSA_chip	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	NAT_PEL_EAS	+ PEL + EAS	20400360	19238224	0.9430	0.9588
+RFMix	GSA_chip	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	NAT_HGDPMXB	+ 25 MXB	20400360	19450736	0.9535	0.9656
+RFMix	GSA_chip	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	NAT_HOMOG	Homog. Q≥0.94	20400360	19464864	0.9541	0.9662
+RFMix	WGS	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	NAT_HGDP	HGDP + 1KG	1402127100	1353029273	0.9650	0.9752
+RFMix	WGS	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	NAT_PEL	+ PEL (Peru)	1402127100	1352803604	0.9648	0.9756
+RFMix	WGS	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	NAT_PEL_EAS	+ PEL + EAS	1402127100	1349480065	0.9625	0.9745
+RFMix	WGS	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	NAT_HGDPMXB	+ 25 MXB	1402127100	1354130627	0.9658	0.9759
+RFMix	WGS	Mexican-like	+ MXB donors	Mexican-like / + MXB donors	NAT_HOMOG	Homog. Q≥0.94	1402127100	1354239814	0.9658	0.9761

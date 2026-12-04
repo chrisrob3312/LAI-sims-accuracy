@@ -44,10 +44,25 @@ def read_truth_pos(sim_dir: Path, chrom: int) -> np.ndarray:
 
 
 def read_hanc(path: Path) -> np.ndarray:
-    """Truth ancestry, one row per site, one column per admixed haplotype."""
+    """Truth ancestry as (n_sites, n_haps), matching accuracy_v2.R.
+
+    The file has ONE LINE PER HAPLOTYPE, each line a string of per-site
+    ancestry codes -- not one line per site. accuracy_v2.R reads it as
+    matrix(chars, nrow = n_sites, ncol = n_haps) filled column-major, which
+    is the transpose of reading the lines as rows.
+    """
     with open(path) as fh:
-        rows = [list(line.strip()) for line in fh if line.strip()]
-    return np.array(rows, dtype=np.int8)
+        lines = [ln.strip() for ln in fh if ln.strip()]
+    if not lines:
+        raise ValueError(f"empty hanc: {path}")
+    n_sites = len(lines[0])
+    bad = [i for i, ln in enumerate(lines) if len(ln) != n_sites]
+    if bad:
+        raise ValueError(f"{path}: haplotype lines differ in length "
+                         f"(first is {n_sites}, line {bad[0] + 1} is "
+                         f"{len(lines[bad[0]])})")
+    haps = np.frombuffer("".join(lines).encode(), dtype=np.uint8) - ord("0")
+    return haps.reshape(len(lines), n_sites).T.astype(np.int8)
 
 
 def read_lat3(path: Path):
