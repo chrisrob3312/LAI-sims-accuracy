@@ -897,6 +897,102 @@ def render_tpr(_rows=None):
 # slides/honorato_mauer_convention.py from the per-haplotype counts.
 
 
+BALACC_PANELS = ["NAT_HGDP", "NAT_HGDPMXB", "NAT_HGDPMXB_FULL", "NAT_HOMOG",
+                 "NAT_PEL", "NAT_PEL_EAS"]
+BALACC_LABEL = {"NAT_HGDP": "HGDP", "NAT_HGDPMXB": "+25 MXB",
+                "NAT_HGDPMXB_FULL": "+50 MXB", "NAT_HOMOG": "Homogeneous",
+                "NAT_PEL": "PEL only", "NAT_PEL_EAS": "PEL + EAS"}
+# sizes of the Indigenous American reference component, from
+# slides/make_composition_figure.py's count over reference_ids/
+BALACC_N = {"NAT_HGDP": "31 · 5 pops", "NAT_HGDPMXB": "56 · 12 pops",
+            "NAT_HGDPMXB_FULL": "81 · 12 pops", "NAT_HOMOG": "88 · 19 pops",
+            "NAT_PEL": "86 · 1 pop", "NAT_PEL_EAS": "587 · 1 pop"}
+
+
+def render_balacc(method="RFMix", stem="publication_table_balacc"):
+    """Improvement in Indigenous American balanced accuracy, by panel.
+
+    The companion to render_tpr. That table answers "does our pipeline agree
+    with the published one"; this one answers "what did each panel buy".
+    Balanced accuracy rather than TPR because a true-positive rate cannot see
+    false positives, which for an ancestry covering a seventh of one cohort's
+    genome and half the other's is the error that matters -- and because it is
+    prevalence-free, so the two cohorts can be read side by side.
+
+    Unit and test stay Honorato-Mauer's so everything in the paper is on one
+    footing: one value per haplotype pooled across the 22 autosomes, n = 60,
+    paired Wilcoxon against the HGDP panel, Benjamini-Hochberg, with a 95%
+    percentile bootstrap interval on the paired difference. Both source
+    tables come from slides/balanced_accuracy_tests.py.
+    """
+    src_s = OUT_T / "balanced_accuracy.tsv"
+    src_t = OUT_T / "balanced_accuracy_panel_tests.tsv"
+    for s in (src_s, src_t):
+        if not s.exists():
+            print(f"note: {s.name} missing -- run slides/balanced_accuracy_tests.py first")
+            return
+
+    summ = {(r["method"], r["density"], r["cohort"], r["panel"]): r
+            for r in csv.DictReader(open(src_s), delimiter="\t")
+            if r["ancestry"] == "AMR"}
+    test = {(r["method"], r["density"], r["cohort"], r["group2"]): r
+            for r in csv.DictReader(open(src_t), delimiter="\t")
+            if r["ancestry"] == "AMR" and r["group1"] == "NAT_HGDP"}
+
+    bands = []
+    for cohort in ("Brazilian-like", "Mexican-like"):
+        body = []
+        for panel in BALACC_PANELS:
+            cells = [f"{BALACC_LABEL[panel]}\n{BALACC_N[panel]}"]
+            bold = [False]
+            any_data = False
+            for dens in ("WGS", "GSA_chip"):
+                s = summ.get((method, dens, cohort, panel))
+                if s is None:
+                    cells += ["—", "not run", ""]
+                    bold += [False, False, False]
+                    continue
+                any_data = True
+                cells.append(f"{float(s['bal_acc_mean']):.4f}")
+                if panel == "NAT_HGDP":
+                    cells += ["baseline", ""]
+                    bold += [False, False, False]
+                    continue
+                t = test.get((method, dens, cohort, panel))
+                if t is None:
+                    cells += ["—", ""]
+                    bold += [False, False, False]
+                    continue
+                d, lo, hi = (100 * float(t[k]) for k in
+                             ("mean_difference", "diff_lo", "diff_hi"))
+                sig = t["p_adj_signif"]
+                cells.append(f"{d:+.2f}\n({lo:+.2f} to {hi:+.2f})")
+                cells.append(sig)
+                # flag an improvement whose interval clears zero
+                bold += [False, d > 0 and lo > 0, d > 0 and lo > 0]
+            if any_data:
+                body.append({"cells": cells, "bold": bold})
+        if body:
+            bands.append((f"  {cohort} cohort", body))
+    if not bands:
+        return
+
+    render_table(
+        stem, "Reference panel",
+        [(1, 4, "Whole-genome sequence", NAVY),
+         (4, 7, "Genotyping array (Illumina GSA)", "#7F8C8D")],
+        ["panel\n(Indigenous American component)",
+         "balanced\naccuracy", "change vs HGDP\n(pp, 95% CI)", "p.adj",
+         "balanced\naccuracy", "change vs HGDP\n(pp, 95% CI)", "p.adj"],
+        [0.19, 0.115, 0.215, 0.085, 0.115, 0.215, 0.065],
+        bands,
+        f"{method}, Indigenous American ancestry. Balanced accuracy = (recall + specificity) / 2, computed per haplotype from counts pooled over the 22 autosomes, "
+        f"then averaged over the 60 haplotypes.\nChange is against the HGDP panel on the same haplotypes: paired Wilcoxon, Benjamini–Hochberg adjusted, with a 95% percentile "
+        f"bootstrap interval on the paired difference.\nSignificance: * p < 0.05, ** p < 0.01, *** p < 0.001, **** p < 0.0001. Bold marks an improvement whose interval excludes zero. "
+        f"Source: results/tables/balanced_accuracy{{,_panel_tests}}.tsv.",
+        fig_w=14.5, row_h=1.25)
+
+
 if __name__ == "__main__":
     if not ALL:
         raise SystemExit("no accuracy_summary.tsv found under results/ -- nothing to do")
@@ -911,3 +1007,5 @@ if __name__ == "__main__":
     pan = panel_rows()
     write_panel_tsv(pan)
     render_panel(pan)
+    render_balacc("RFMix", "publication_table_balacc")
+    render_balacc("FLARE", "publication_table_balacc_flare")

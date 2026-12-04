@@ -238,6 +238,68 @@ recall, or read the F1 and balanced-accuracy columns.
 
 ---
 
+## Table 3 — `publication_table_balacc` (and `_flare`)
+
+**Improvement in Indigenous American balanced accuracy, by reference panel.**
+
+Balanced accuracy, (recall + specificity) / 2, per reference panel and cohort,
+at both marker densities, with the change against the HGDP panel. Computed per
+haplotype from counts pooled over the 22 autosomes, then averaged over the 60
+haplotypes; the change is a paired comparison on the same haplotypes
+(Wilcoxon, Benjamini–Hochberg adjusted) with a 95 % percentile bootstrap
+interval on the paired difference. Bold marks an improvement whose interval
+excludes zero.
+
+**Why balanced accuracy as well as the true-positive rate.** A TPR says how
+much of an ancestry was recovered and nothing about how much of everything
+else was wrongly called that ancestry. For Indigenous American tracts — a
+seventh of the Brazilian-like genome and about half the Mexican-like one —
+false positives are the error that matters, and balanced accuracy is the
+cheapest summary that sees them. It is also prevalence-free, so the two
+cohorts can be read side by side despite carrying very different amounts of
+the ancestry.
+
+Every panel added in this study improves on HGDP in both cohorts at both
+densities: +0.08 to +0.21 pp, all eight BH-adjusted p < 1e-4, every interval
+clear of zero. PEL only is at or below baseline (−0.19 to −0.01 pp); PEL + EAS
+is below it everywhere (−0.19 to −0.97 pp). `publication_table_balacc_flare`
+is the same table for FLARE and should be read with the marker-set caveat: its
+`min-mac=50` filter admits more markers as the panel grows, so its
+across-panel differences are confounded with marker count.
+
+Source: `results/tables/balanced_accuracy.tsv` and
+`balanced_accuracy_panel_tests.tsv`, written by
+`slides/balanced_accuracy_tests.py`.
+
+---
+
+## Supplementary Figure S2 — `fig_panel_boxplot_balacc` (and `_tpr`)
+
+**Indigenous American accuracy by reference panel, over the 60 simulated
+haplotypes.**
+
+The same comparison as Figure 1, drawn as distributions rather than paired
+differences, in the layout of Honorato-Mauer et al. 2025 figure 2A. Facets are
+cohort (columns) by marker density (rows); x is the reference panel, ours in
+build order and the published benchmark's after a rule. Boxes give the median
+and interquartile range over the 60 haplotypes, whiskers 1.5 × IQR, dots
+beyond. The dashed line is the HGDP median. Stars are the paired Wilcoxon
+against HGDP on the same haplotypes, Benjamini–Hochberg adjusted. RFMix only.
+`_tpr` is the same figure on the true-positive rate, directly comparable to
+her figure 2A; `_balacc` uses balanced accuracy.
+
+**What this figure adds, and what it costs.** It shows the spread, which the
+paired-difference figure hides: haplotype-to-haplotype variation runs from
+about 0.92 to 0.99, while the shift between panels is on the order of 0.001.
+The boxes therefore overlap almost completely. That is not a contradiction of
+Figure 1 — the test is paired, so a shift far smaller than the spread can still
+be highly consistent — but it is the honest scale of the effect, and it is why
+the main figure plots differences. Use this one to show how much of the
+error budget is haplotype variation rather than panel choice; use Figure 1 to
+show what changing the panel buys.
+
+---
+
 ## Still to make
 
 - **A confusion matrix for PEL + EAS against the baseline.** Decomposing the
