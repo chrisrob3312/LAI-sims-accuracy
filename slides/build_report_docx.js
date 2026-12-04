@@ -241,19 +241,30 @@ children.push(bullet([
 ]));
 
 children.push(h2("3.2 Mexican Biobank genomes improve inference"));
-children.push(bullet([["Indigenous American TPR gain over the HGDP baseline, scored and tested exactly as " +
-  "the published benchmark does. All ten RFMix comparisons are significant."]]));
-children.push(table([2300, 1600, 1600, 1600, 1600],
-  ["TPR gain over HGDP, RFMix", "+ 25 MXB", "+ 50 MXB", "Homogeneous", "all p.adj"], [
-  ["Brazilian-like, whole genome", "+0.0017", "+0.0021", "+0.0023", "< 1e-4"],
-  ["Brazilian-like, array", "+0.0032", "+0.0044", "+0.0034", "< 1e-4"],
-  ["Mexican-like, whole genome", "+0.0018", "—", "+0.0019", "< 1e-8"],
-  ["Mexican-like, array", "+0.0029", "—", "+0.0039", "< 1e-9"],
+children.push(bullet([["Change in Indigenous American TPR against the HGDP baseline, scored and tested " +
+  "exactly as the published benchmark does: one TPR per haplotype, n = 60, Wilcoxon signed-rank with " +
+  "Benjamini-Hochberg. Stars are the adjusted p: **** below 1e-4, *** below 1e-3, ** below 0.01, " +
+  "* below 0.05."]]));
+children.push(table([2200, 1700, 1700, 1700, 1700],
+  ["Change vs HGDP baseline, RFMix", "Brazilian WGS", "Brazilian array",
+   "Mexican WGS", "Mexican array"], [
+  ["+ 25 MXB", "+0.0017 ****", "+0.0032 ****", "+0.0018 ****", "+0.0029 ****"],
+  ["+ 50 MXB", "+0.0021 ****", "+0.0044 ****", "\u2014", "\u2014"],
+  ["Homogeneity-filtered", "+0.0023 ****", "+0.0034 ****", "+0.0019 ****", "+0.0039 ****"],
+  ["PEL only", "\u22120.0022 *", "\u22120.0035 **", "\u22120.0006 *", "+0.0005 ns"],
+  ["PEL + 501 East Asians", "\u22120.0052 ****", "\u22120.0168 ****", "\u22120.0032 ****", "\u22120.0121 ****"],
 ]));
 children.push(p("", { after: 80 }));
 children.push(bullet([
-  ["Every array-density gain exceeds its whole-genome counterpart, ", { b: true }],
-  ["which is what the panel spread predicts: curation pays off where the caller has least information."],
+  ["All ten gains are significant, and every array-density gain exceeds its whole-genome counterpart. ", { b: true }],
+  ["Curation pays off where the caller has least information."],
+]));
+children.push(bullet([
+  ["The losses are significant too. ", { b: true }],
+  ["Replacing the HGDP genomes with Peruvians alone costs accuracy in three of the four arms, and "
+   + "adding 501 East Asians costs it in all four, by up to 1.7 percentage points. Of the 19 "
+   + "panel-against-baseline comparisons across both cohorts and both densities, 18 are significant; "
+   + "the single exception is PEL only in the Mexican-like cohort at array density."],
 ]));
 children.push(bullet([
   ["For FLARE it holds at whole-genome density and reverses at array density. ", { b: true }],

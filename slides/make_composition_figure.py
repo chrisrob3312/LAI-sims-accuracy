@@ -109,6 +109,31 @@ def composition():
     return out
 
 
+def baseline_significance():
+    """panel -> {(density, cohort): (difference, stars)} against HGDP.
+
+    From honorato_mauer_panel_tests.tsv, the Wilcoxon on the published unit
+    (one TPR per haplotype, n = 60, Benjamini-Hochberg). Without this the
+    figure shows six dots and leaves the reader to guess whether any of the
+    gaps are real; 18 of the 19 comparisons are significant and exactly one
+    is not, which is worth stating rather than implying.
+    """
+    f = REPO / "results" / "tables" / "honorato_mauer_panel_tests.tsv"
+    if not f.exists():
+        return {}
+    DENS = {"WGS": "WGS", "GSA_chip": "array"}
+    out = {}
+    for r in csv.DictReader(open(f), delimiter="\t"):
+        if (r["method"] != "RFMix" or r["ancestry"] != "AMR"
+                or r["group1"] != "NAT_HGDP"):
+            continue
+        d = DENS.get(r["density"])
+        if d:
+            out.setdefault(r["group2"], {})[(d, r["cohort"])] = (
+                float(r["mean_difference"]), r["p_adj_signif"])
+    return out
+
+
 def nat_balacc(resdir, panel):
     """Indigenous American balanced accuracy for one arm and panel."""
     f = REPO / "results" / resdir / "accuracy_summary.tsv"
@@ -178,6 +203,7 @@ def main():
     # single-population panels in the order 587 then 86: the larger of the
     # two is the worse of the two, which is the sharpest form of the claim.
     order = sorted(ORDER, key=lambda p: (comp[p]["n_pops"], -comp[p]["n"]))
+    sig = baseline_significance()
     ypos = {p: i for i, p in enumerate(order)}
 
     fig, axes = plt.subplots(1, 2, figsize=(12.5, 5.0), sharex=False)
@@ -200,9 +226,42 @@ def main():
                 ax.scatter([v], [y], s=85, zorder=3,
                            color=COHORT_COLOUR[cohort] if filled else "white",
                            edgecolor=COHORT_COLOUR[cohort], linewidth=1.8)
-        ax.set_yticks(range(len(order)))
-        ax.set_yticklabels([SHORT[p] for p in order], fontsize=10)
-        ax.set_ylim(-0.7, len(order) - 0.3)
+        # significance against the HGDP baseline, one marker per density,
+        # in the same left-to-right order as the legend
+        for p in order:
+            if p == "NAT_HGDP":
+                ax.text(1.015, ypos[p], "baseline", transform=ax.get_yaxis_transform(),
+                        ha="left", va="center", fontsize=8, color="#999", style="italic")
+                continue
+            got = sig.get(p, {})
+            parts = []
+            for d in ("WGS", "array"):
+                v = got.get((d, cohort))
+                parts.append("\u2014" if v is None else v[1])
+            txt = f"{parts[0]}  {parts[1]}"
+            ax.text(1.015, ypos[p], txt, transform=ax.get_yaxis_transform(),
+                    ha="left", va="center", fontsize=8.5,
+                    color="#999" if "ns" in parts else "#333",
+                    fontweight="normal" if "ns" in parts else "bold")
+        ax.text(1.015, -1, "vs HGDP", transform=ax.get_yaxis_transform(),
+                ha="left", va="center", fontsize=8.5, color="#777", style="italic")
+        if ax is axes[0]:
+            # a header row at y = -1, which carries no data and no dots
+            ax.set_yticks([-1] + list(range(len(order))))
+            ax.set_yticklabels(
+                ["gen  pop  panel"] +
+                [f"{comp[p]['n']:>4} {comp[p]['n_pops']:>4}  {SHORT[p]}" for p in order],
+                fontsize=9.5, fontfamily="DejaVu Sans Mono")
+            for lab, p_ in zip(ax.get_yticklabels()[1:], order):
+                if p_ in ("NAT_PEL", "NAT_HOMOG"):
+                    lab.set_color("#B34A17")
+                    lab.set_fontweight("bold")
+            ax.get_yticklabels()[0].set_color("#777")
+            ax.get_yticklabels()[0].set_fontsize(8.5)
+        else:
+            ax.set_yticks(range(len(order)))
+            ax.set_yticklabels([SHORT[p] for p in order], fontsize=10)
+        ax.set_ylim(-1.5, len(order) - 0.3)
         ax.set_xlim(lo, hi)
         ax.invert_yaxis()
         ax.set_xlabel("Indigenous American balanced accuracy", fontsize=10, color="#333")
@@ -212,31 +271,6 @@ def main():
         ax.grid(axis="x", color="#EEE", linewidth=0.6)
         ax.set_axisbelow(True)
         ax.tick_params(labelsize=9, colors="#333", length=0)
-
-    # Two numeric columns to the left of the first panel. The size-controlled
-    # pair is marked by colouring its genome counts rather than by a bracket:
-    # PEL only is the top row and Homogeneous the bottom one, so a bracket
-    # spanning them crosses every other row and lands its label on top of them.
-    PAIR = {"NAT_PEL", "NAT_HOMOG"}
-    a = axes[0]
-    X_GEN, X_POP = -0.60, -0.34
-    for p in order:
-        c = comp[p]
-        hot = p in PAIR
-        a.text(X_GEN, ypos[p], f"{c['n']}", transform=a.get_yaxis_transform(),
-               ha="right", va="center", fontsize=10,
-               color="#B34A17" if hot else "#333", fontweight="bold" if hot else "normal")
-        a.text(X_POP, ypos[p], f"{c['n_pops']}", transform=a.get_yaxis_transform(),
-               ha="right", va="center", fontsize=10,
-               color="#B34A17" if hot else NAVY, fontweight="bold")
-    a.text(X_GEN, -0.95, "genomes", transform=a.get_yaxis_transform(),
-           ha="right", va="center", fontsize=9, color="#777", style="italic")
-    a.text(X_POP, -0.95, "populations", transform=a.get_yaxis_transform(),
-           ha="right", va="center", fontsize=9, color=NAVY, style="italic")
-    a.text(X_GEN, len(order) - 0.02,
-           "86 and 88 genomes: the same size,\n1 population against 18",
-           transform=a.get_yaxis_transform(), ha="left", va="top",
-           fontsize=8.5, color="#B34A17", fontweight="bold")
 
     key = [plt.Line2D([], [], marker="o", linestyle="none", markersize=9,
                       markerfacecolor="#555", markeredgecolor="#555", label="whole genome"),
@@ -250,12 +284,18 @@ def main():
     fig.text(0.5, 0.012,
              "RFMix. Panels ordered by Indigenous American populations represented, fewest at the top. Accuracy "
              "rises down the rows; the genome count beside it does not \u2014 the two panels with one\n"
-             "population differ seven-fold in size and the larger is the worse of the two.\n"
+             "population differ seven-fold in size and the larger is the worse of the two, and the two panels\n"
+             "of the same size \u2014 86 genomes from one population, 88 from eighteen \u2014 sit at opposite "
+             "ends (their genome counts are marked in orange).\n"
+             "Significance is against the HGDP baseline on the published unit (one TPR per haplotype, n = 60, "
+             "Wilcoxon with Benjamini-Hochberg), whole genome then array.\n"
+             "18 of the 19 comparisons are significant; the exception is PEL only in the Mexican-like cohort "
+             "at array density.\n"
              "Populations are counted for the TARGET ancestry only, so PEL + EAS sits at 1 \u2014 its other 501 "
              "genomes are East Asian. 11\u201315 identifiers per panel are in none of the\nrepository's manifests; "
              "they are counted in genomes but not in populations.",
              ha="center", fontsize=8, color="#555", style="italic")
-    fig.tight_layout(rect=(0.18, 0.095, 0.995, 0.895))
+    fig.tight_layout(rect=(0.005, 0.175, 0.95, 0.885))
     for ext in ("png", "svg"):
         out = OUT_F / f"fig_composition_vs_size.{ext}"
         fig.savefig(out, dpi=200)
