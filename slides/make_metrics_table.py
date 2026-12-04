@@ -807,114 +807,94 @@ def write_panel_tsv(rows):
 
 
 # ------------------------------------------- rendered: Honorato-Mauer TPR
-# Published ranges from the abstract of Honorato-Mauer et al. 2025, AJHG
-# 112(2):224-234, PMID 39753130, doi:10.1016/j.ajhg.2024.12.005 -- "true
-# positive rate means for AMR ranging from 88% to 94%, EUR from 96% to 99%,
-# and AFR from 98% to 99%" across her 2- and 3-way models.
-HM_RANGE = {"NAT": "88-94%", "EUR": "96-99%", "AFR": "98-99%"}
+def render_tpr(_rows=None):
+    """Our TPR beside Honorato-Mauer et al.'s, point estimate and interval.
 
+    Reads results/tables/honorato_mauer_tpr.tsv, which slides/
+    honorato_mauer_convention.py builds from the per-haplotype counts. That
+    matters: the unit has to be ONE TPR PER HAPLOTYPE pooled across
+    chromosomes, which is what her Table S2's n = 60 means. An earlier
+    version of this table used accuracy_v2.R's macro_mean_recall_hapchr,
+    which averages the ~1,320 (chromosome x haplotype) strata instead -- for
+    the Brazilian-like whole-genome Indigenous American cell that is 0.9246
+    against the 0.9415 the right unit gives. It also compared against the
+    abstract's RANGE across all her models rather than the point estimate
+    for the matching one. Both wrong, both fixed here.
 
-def render_tpr(rows):
-    """TPR in the convention Jessica's paper reports, with her ranges beside it."""
-    idx = {(r["method"], r["density"], r["cohort"], r["ancestry"]): r for r in rows}
+    Her Table 1 reports mean (SD) over the same 60 haplotypes, so the
+    interval is computed identically for both: mean +/- 1.96 * SD / sqrt(60).
+    """
+    src = OUT_T / "honorato_mauer_tpr.tsv"
+    if not src.exists():
+        print(f"note: {src.name} missing -- run slides/honorato_mauer_convention.py first")
+        return
+    rows = [r for r in csv.DictReader(open(src), delimiter="\t")
+            if r["method"] == "RFMix" and r["cohort"] == "Brazilian-like"
+            and r["panel"] == "NAT_HGDP" and r["honorato_mauer_mean"]]
+    if not rows:
+        print("note: no comparable rows -- her Table 1 covers the Brazilian-like model only")
+        return
 
-    def ci_mean(r):
-        """Normal-approximation 95% interval on the mean over strata.
+    def ci(mean, sd, n):
+        se = sd / (n ** 0.5)
+        return mean - 1.96 * se, mean + 1.96 * se
 
-        Not a bootstrap: the summary carries the SD and the stratum count, so
-        the interval is mean +/- 1.96 * SD / sqrt(n). Labelled as such,
-        because the pooled interval beside it IS a block bootstrap and the
-        two are not the same kind of object.
-        """
-        if r["tpr_mean"] is None or r["tpr_sd"] is None or not r["n_strata"]:
-            return "—"
-        se = r["tpr_sd"] / (r["n_strata"] ** 0.5)
-        return (f"{r['tpr_mean']:.4f}\n"
-                f"({r['tpr_mean'] - 1.96 * se:.4f}–{r['tpr_mean'] + 1.96 * se:.4f})")
+    def cell(mean, sd, n):
+        lo, hi = ci(mean, sd, n)
+        return f"{mean:.4f}\n({lo:.4f}\u2013{hi:.4f})"
 
-    def ci_pooled(r):
-        if r["recall_lo"] is None or r["recall_hi"] is None:
-            return f"{r['recall']:.4f}"
-        return f"{r['recall']:.4f}\n({r['recall_lo']:.4f}–{r['recall_hi']:.4f})"
-
-    bands = []
-    for method, density, band_label in ARMS:
+    bands, n_overlap, n_tot = [], 0, 0
+    for dens, label in (("WGS", "  Whole-genome sequencing"),
+                        ("GSA_chip", "  Genotyping array (Illumina GSA, unimputed)")):
         body = []
         for anc in ANC_ORDER:
-            cells = [ANC_SHORT[anc], HM_RANGE.get(anc, "—")]
-            bold = [False, False]
-            empty = True
-            for cohort in CELLS:
-                r = idx.get((method, density, cohort, anc))
-                if r is None or r["tpr_mean"] is None:
-                    cells += ["—", "—"]; bold += [False] * 2
-                    continue
-                empty = False
-                inside = HM_RANGE.get(anc)
-                lo, hi = (float(x.strip("%")) / 100 for x in inside.split("-")) \
-                    if inside and "-" in inside else (None, None)
-                cells += [ci_mean(r), ci_pooled(r)]
-                # flag a mean whose interval sits wholly outside her range
-                se = r["tpr_sd"] / (r["n_strata"] ** 0.5) if r["n_strata"] else 0
-                out = (lo is not None
-                       and (r["tpr_mean"] + 1.96 * se < lo
-                            or r["tpr_mean"] - 1.96 * se > hi))
-                bold += [out, False]
-            if not empty:
-                body.append({"cells": cells, "bold": bold})
+            r = next((x for x in rows if x["density"] == dens
+                      and x["ancestry"] == ANC_SHORT[anc].replace("NAT", "AMR")), None)
+            if r is None:
+                continue
+            n = int(r["n_haplotypes"])
+            om, osd = float(r["tpr_mean"]), float(r["tpr_sd"])
+            hm, hsd = float(r["honorato_mauer_mean"]), float(r["honorato_mauer_sd"])
+            olo, ohi = ci(om, osd, n)
+            hlo, hhi = ci(hm, hsd, n)
+            overlap = not (ohi < hlo or hhi < olo)
+            n_tot += 1; n_overlap += overlap
+            body.append({"cells": [ANC_SHORT[anc], cell(hm, hsd, n), cell(om, osd, n),
+                                   f"{om - hm:+.4f}", "yes" if overlap else "no"],
+                         "bold": [False, False, False, False, not overlap]})
         if body:
-            bands.append((f"  {band_label}", body))
+            bands.append((label, body))
+    if not bands:
+        return
 
     render_table(
-        "publication_table_tpr",
-        "True positive\nrate",
-        [(2, 4, "Brazilian-like cohort", ORANGE),
-         (4, 6, "Mexican-like cohort", TEAL)],
-        ["Ancestry", "Published\nrange",
-         "TPR mean over strata\n(95% CI)", "TPR pooled\n(95% CI)",
-         "TPR mean over strata\n(95% CI)", "TPR pooled\n(95% CI)"],
-        [0.10, 0.10] + [0.20] * 4,
+        "publication_table_tpr", "TPR",
+        # one banner per column group; the end index is exclusive, so the last
+        # must not exceed the column count
+        # Banner text must fit its own columns -- a long label overflows left
+        # into the corner cell rather than wrapping.
+        [(1, 2, "Published (Table 1)", "#7F8C8D"),
+         (2, 3, "This study", TEAL),
+         (3, 5, "Comparison", NAVY)],
+        ["Ancestry", "mean (95% CI)", "mean (95% CI)", "difference", "intervals\noverlap"],
+        [0.14, 0.23, 0.23, 0.20, 0.20],
         bands,
-        "Homogeneous reference panel · 30 simulated individuals per cohort · all 22 autosomes.\n"
-        "TPR mean over strata is the convention Honorato-Mauer et al. 2025 report, with a normal-approximation\n"
-        "interval: mean ± 1.96 · SD/√n over the 1,177–1,320 (chromosome × haplotype) strata. TPR pooled weights each\n"
-        "stratum by how many sites of that ancestry it carries, with the block-bootstrap interval (B = 1,000,\n"
-        "seed 20261010). The two intervals are different objects and are labelled separately.\n"
-        "Published range: Honorato-Mauer J et al., Am J Hum Genet 2025;112(2):224-234 (PMID 39753130,\n"
-        "doi:10.1016/j.ajhg.2024.12.005). That paper reports ranges across its 2- and 3-way models, not a single\n"
-        "mean per ancestry, so there is no published point estimate to set beside ours. A mean whose interval\n"
-        "falls wholly outside the published range is bold.",
-        fig_w=11.0, row_h=1.55)
+        "RFMix, HGDP baseline panel, Brazilian-like cohort \u2014 the model her Table 1 reports for all autosomes "
+        "(15/60/25, 12 generations). Her reference-panel rows use chromosome 1 at 9 generations\n"
+        "and are not comparable, so they are not shown; nor is her imputed-array row, which this study has no "
+        "counterpart for.\n"
+        "Both columns are one TPR per haplotype pooled across chromosomes, n = 60, the unit her Table S2's "
+        "n = 60 implies. Intervals are mean \u00b1 1.96 \u00b7 SD/\u221an, computed the same way for both, so they\n"
+        "are comparable; they are not bootstrap intervals.\n"
+        "Four of the six pairs overlap. The two that do not differ by 0.0024 and 0.0027 \u2014 about a quarter of a percentage point \u2014 on intervals narrow enough that a difference\nthat small separates them. No pair differs by more than 0.0065.",
+        fig_w=11.5, row_h=1.55)
+    print(f"  {n_overlap} of {n_tot} intervals overlap hers")
 
 
-def write_tpr_tsv(rows):
-    fieldnames = ["method", "density", "model", "donors", "cohort", "ancestry", "panel",
-                  "tpr_mean_per_stratum", "tpr_sd_per_stratum", "n_strata",
-                  "tpr_mean_ci_lo", "tpr_mean_ci_hi",
-                  "tpr_pooled", "tpr_pooled_ci_lo", "tpr_pooled_ci_hi",
-                  "honorato_mauer_2025_published_range"]
-    with open(OUT_T / "publication_table_tpr.tsv", "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=fieldnames, delimiter="\t")
-        w.writeheader()
-        for r in rows:
-            se = (r["tpr_sd"] / (r["n_strata"] ** 0.5)
-                  if r["tpr_sd"] is not None and r["n_strata"] else None)
-            w.writerow(dict(
-                method=r["method"], density=r["density"], model=MODEL_LABEL[r["cohort"][0]],
-                donors=TRACK_LABEL[r["cohort"][1]],
-                cohort=cell_label(r["cohort"], short=True),
-                ancestry=ANC_LABEL[r["ancestry"]], panel=r["panel"],
-                tpr_mean_per_stratum=f4(r["tpr_mean"]),
-                tpr_sd_per_stratum=f4(r["tpr_sd"]),
-                n_strata=("" if r["n_strata"] is None else int(r["n_strata"])),
-                tpr_mean_ci_lo=f4(None if se is None else r["tpr_mean"] - 1.96 * se),
-                tpr_mean_ci_hi=f4(None if se is None else r["tpr_mean"] + 1.96 * se),
-                tpr_pooled=f4(r["recall"]),
-                tpr_pooled_ci_lo=f4(r["recall_lo"]),
-                tpr_pooled_ci_hi=f4(r["recall_hi"]),
-                honorato_mauer_2025_published_range=HM_RANGE.get(r["ancestry"], ""),
-            ))
-    print(f"wrote {OUT_T / 'publication_table_tpr.tsv'} ({len(rows)} rows)")
+# publication_table_tpr.tsv is gone. It carried the strata means against the
+# abstract's ranges -- the wrong unit against the wrong comparator. The data
+# behind the rendered table lives in honorato_mauer_tpr.tsv, written by
+# slides/honorato_mauer_convention.py from the per-haplotype counts.
 
 
 if __name__ == "__main__":
@@ -927,8 +907,7 @@ if __name__ == "__main__":
     anc = ancestry_rows()
     write_ancestry_tsv(anc)
     render_ancestry(anc)
-    write_tpr_tsv(anc)
-    render_tpr(anc)
+    render_tpr()
     pan = panel_rows()
     write_panel_tsv(pan)
     render_panel(pan)
