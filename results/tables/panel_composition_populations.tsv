@@ -1,0 +1,57 @@
+panel	label	region	population	n_samples	pct_of_panel	datasets
+NAT_HGDP	HGDP	Northern & western Mexico	Pima	7	22.6	HGDP 6; SGDP 1
+NAT_HGDP	HGDP	Maya (southeastern Mexico)	Maya	11	35.5	HGDP 11
+NAT_HGDP	HGDP	Northern South America	Colombian	3	9.7	HGDP 2; SGDP 1
+NAT_HGDP	HGDP	Lowland South America	Karitiana	6	19.4	HGDP 5; SGDP 1
+NAT_HGDP	HGDP	Lowland South America	Surui	4	12.9	HGDP 3; SGDP 1
+NAT_HGDPMXB	+25 MXB	Northern & western Mexico	Pima	7	12.5	HGDP 6; SGDP 1
+NAT_HGDPMXB	+25 MXB	Northern & western Mexico	MXB:Huichol	1	1.8	MXB 1
+NAT_HGDPMXB	+25 MXB	Northern & western Mexico	MXB:Tarahumara	1	1.8	MXB 1
+NAT_HGDPMXB	+25 MXB	Central Mexico	MXB:Nahua	9	16.1	MXB 9
+NAT_HGDPMXB	+25 MXB	Central Mexico	MXB:Totonac	3	5.4	MXB 3
+NAT_HGDPMXB	+25 MXB	Oaxaca (southern Mexico)	MXB:Zapotec/Mazatec	5	8.9	MXB 5
+NAT_HGDPMXB	+25 MXB	Maya (southeastern Mexico)	Maya	11	19.6	HGDP 11
+NAT_HGDPMXB	+25 MXB	Maya (southeastern Mexico)	MXB:Maya	4	7.1	MXB 4
+NAT_HGDPMXB	+25 MXB	Maya (southeastern Mexico)	MXB:Tzotzil	2	3.6	MXB 2
+NAT_HGDPMXB	+25 MXB	Northern South America	Colombian	3	5.4	HGDP 2; SGDP 1
+NAT_HGDPMXB	+25 MXB	Lowland South America	Karitiana	6	10.7	HGDP 5; SGDP 1
+NAT_HGDPMXB	+25 MXB	Lowland South America	Surui	4	7.1	HGDP 3; SGDP 1
+NAT_HGDPMXB_FULL	+50 MXB	Northern & western Mexico	Pima	7	8.6	HGDP 6; SGDP 1
+NAT_HGDPMXB_FULL	+50 MXB	Northern & western Mexico	MXB:Tarahumara	3	3.7	MXB 3
+NAT_HGDPMXB_FULL	+50 MXB	Northern & western Mexico	MXB:Huichol	2	2.5	MXB 2
+NAT_HGDPMXB_FULL	+50 MXB	Central Mexico	MXB:Nahua	18	22.2	MXB 18
+NAT_HGDPMXB_FULL	+50 MXB	Central Mexico	MXB:Totonac	6	7.4	MXB 6
+NAT_HGDPMXB_FULL	+50 MXB	Oaxaca (southern Mexico)	MXB:Zapotec/Mazatec	10	12.3	MXB 10
+NAT_HGDPMXB_FULL	+50 MXB	Maya (southeastern Mexico)	Maya	11	13.6	HGDP 11
+NAT_HGDPMXB_FULL	+50 MXB	Maya (southeastern Mexico)	MXB:Maya	7	8.6	MXB 7
+NAT_HGDPMXB_FULL	+50 MXB	Maya (southeastern Mexico)	MXB:Tzotzil	4	4.9	MXB 4
+NAT_HGDPMXB_FULL	+50 MXB	Northern South America	Colombian	3	3.7	HGDP 2; SGDP 1
+NAT_HGDPMXB_FULL	+50 MXB	Lowland South America	Karitiana	6	7.4	HGDP 5; SGDP 1
+NAT_HGDPMXB_FULL	+50 MXB	Lowland South America	Surui	4	4.9	HGDP 3; SGDP 1
+NAT_PEL	PEL only	Andes	PEL	86	100.0	1KG 86
+NAT_HOMOG	Homogeneous	Northern & western Mexico	Pima	7	8.0	HGDP 6; SGDP 1
+NAT_HOMOG	Homogeneous	Northern & western Mexico	MXB:Huichol	1	1.1	MXB 1
+NAT_HOMOG	Homogeneous	Northern & western Mexico	MXB:Tarahumara	1	1.1	MXB 1
+NAT_HOMOG	Homogeneous	Central Mexico	MXB:Nahua	9	10.2	MXB 9
+NAT_HOMOG	Homogeneous	Central Mexico	MXL	4	4.5	1KG 4
+NAT_HOMOG	Homogeneous	Central Mexico	MXB:Totonac	3	3.4	MXB 3
+NAT_HOMOG	Homogeneous	Oaxaca (southern Mexico)	MXB:Zapotec/Mazatec	5	5.7	MXB 5
+NAT_HOMOG	Homogeneous	Oaxaca (southern Mexico)	Mixe	3	3.4	SGDP 3
+NAT_HOMOG	Homogeneous	Oaxaca (southern Mexico)	Zapotec	2	2.3	SGDP 2
+NAT_HOMOG	Homogeneous	Oaxaca (southern Mexico)	Mixtec	1	1.1	SGDP 1
+NAT_HOMOG	Homogeneous	Maya (southeastern Mexico)	Maya	8	9.1	HGDP 8
+NAT_HOMOG	Homogeneous	Maya (southeastern Mexico)	MXB:Maya	4	4.5	MXB 4
+NAT_HOMOG	Homogeneous	Maya (southeastern Mexico)	MXB:Tzotzil	2	2.3	MXB 2
+NAT_HOMOG	Homogeneous	Northern South America	Colombian	2	2.3	HGDP 1; SGDP 1
+NAT_HOMOG	Homogeneous	Andes	PEL	22	25.0	1KG 22
+NAT_HOMOG	Homogeneous	Andes	Quechua	3	3.4	SGDP 3
+NAT_HOMOG	Homogeneous	Lowland South America	Karitiana	6	6.8	HGDP 5; SGDP 1
+NAT_HOMOG	Homogeneous	Lowland South America	Surui	4	4.5	HGDP 3; SGDP 1
+NAT_HOMOG	Homogeneous	Lowland South America	Chane	1	1.1	SGDP 1
+NAT_PEL_EAS	PEL+EAS	Andes	PEL	86	14.7	1KG 86
+NAT_PEL_EAS	PEL+EAS	East Asia	CHB	102	17.4	1KG 102
+NAT_PEL_EAS	PEL+EAS	East Asia	JPT	102	17.4	1KG 102
+NAT_PEL_EAS	PEL+EAS	East Asia	KHV	101	17.2	1KG 101
+NAT_PEL_EAS	PEL+EAS	East Asia	CHS	99	16.9	1KG 99
+NAT_PEL_EAS	PEL+EAS	East Asia	CDX	88	15.0	1KG 88
+NAT_PEL_EAS	PEL+EAS	East Asia	unlabelled	9	1.5	1KG 9

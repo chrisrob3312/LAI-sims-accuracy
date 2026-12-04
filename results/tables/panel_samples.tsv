@@ -1,0 +1,686 @@
+sample_id	archive	population	region	HGDP	+25 MXB	+50 MXB	PEL only	Homogeneous	PEL+EAS
+B_Mixe-1.DG	SGDP	Mixe	Oaxaca (southern Mexico)					yes	
+HG00403	1KG	CHS	East Asia						yes
+HG00404	1KG	CHS	East Asia						yes
+HG00406	1KG	CHS	East Asia						yes
+HG00407	1KG	CHS	East Asia						yes
+HG00409	1KG	CHS	East Asia						yes
+HG00410	1KG	CHS	East Asia						yes
+HG00419	1KG	CHS	East Asia						yes
+HG00421	1KG	CHS	East Asia						yes
+HG00422	1KG	CHS	East Asia						yes
+HG00427	1KG	CHS	East Asia						yes
+HG00428	1KG	CHS	East Asia						yes
+HG00436	1KG	CHS	East Asia						yes
+HG00437	1KG	CHS	East Asia						yes
+HG00442	1KG	CHS	East Asia						yes
+HG00443	1KG	CHS	East Asia						yes
+HG00445	1KG	CHS	East Asia						yes
+HG00446	1KG	CHS	East Asia						yes
+HG00448	1KG	CHS	East Asia						yes
+HG00449	1KG	CHS	East Asia						yes
+HG00451	1KG	CHS	East Asia						yes
+HG00452	1KG	CHS	East Asia						yes
+HG00457	1KG	CHS	East Asia						yes
+HG00458	1KG	CHS	East Asia						yes
+HG00463	1KG	CHS	East Asia						yes
+HG00464	1KG	CHS	East Asia						yes
+HG00472	1KG	CHS	East Asia						yes
+HG00473	1KG	CHS	East Asia						yes
+HG00475	1KG	unlabelled	East Asia						yes
+HG00476	1KG	unlabelled	East Asia						yes
+HG00478	1KG	CHS	East Asia						yes
+HG00479	1KG	CHS	East Asia						yes
+HG00500	1KG	CHS	East Asia						yes
+HG00513	1KG	CHS	East Asia						yes
+HG00525	1KG	CHS	East Asia						yes
+HG00530	1KG	CHS	East Asia						yes
+HG00531	1KG	CHS	East Asia						yes
+HG00533	1KG	CHS	East Asia						yes
+HG00534	1KG	CHS	East Asia						yes
+HG00536	1KG	CHS	East Asia						yes
+HG00537	1KG	CHS	East Asia						yes
+HG00542	1KG	CHS	East Asia						yes
+HG00543	1KG	CHS	East Asia						yes
+HG00556	1KG	CHS	East Asia						yes
+HG00557	1KG	CHS	East Asia						yes
+HG00559	1KG	CHS	East Asia						yes
+HG00560	1KG	CHS	East Asia						yes
+HG00565	1KG	CHS	East Asia						yes
+HG00566	1KG	CHS	East Asia						yes
+HG00580	1KG	unlabelled	East Asia						yes
+HG00583	1KG	CHS	East Asia						yes
+HG00584	1KG	CHS	East Asia						yes
+HG00589	1KG	CHS	East Asia						yes
+HG00590	1KG	CHS	East Asia						yes
+HG00592	1KG	CHS	East Asia						yes
+HG00593	1KG	CHS	East Asia						yes
+HG00595	1KG	unlabelled	East Asia						yes
+HG00596	1KG	unlabelled	East Asia						yes
+HG00598	1KG	CHS	East Asia						yes
+HG00599	1KG	CHS	East Asia						yes
+HG00607	1KG	CHS	East Asia						yes
+HG00608	1KG	CHS	East Asia						yes
+HG00610	1KG	CHS	East Asia						yes
+HG00611	1KG	CHS	East Asia						yes
+HG00613	1KG	CHS	East Asia						yes
+HG00614	1KG	CHS	East Asia						yes
+HG00619	1KG	CHS	East Asia						yes
+HG00620	1KG	CHS	East Asia						yes
+HG00622	1KG	CHS	East Asia						yes
+HG00623	1KG	CHS	East Asia						yes
+HG00625	1KG	CHS	East Asia						yes
+HG00626	1KG	CHS	East Asia						yes
+HG00628	1KG	CHS	East Asia						yes
+HG00629	1KG	CHS	East Asia						yes
+HG00631	1KG	CHS	East Asia						yes
+HG00632	1KG	CHS	East Asia						yes
+HG00634	1KG	CHS	East Asia						yes
+HG00635	1KG	unlabelled	East Asia						yes
+HG00650	1KG	CHS	East Asia						yes
+HG00651	1KG	CHS	East Asia						yes
+HG00653	1KG	CHS	East Asia						yes
+HG00654	1KG	CHS	East Asia						yes
+HG00656	1KG	CHS	East Asia						yes
+HG00657	1KG	CHS	East Asia						yes
+HG00662	1KG	CHS	East Asia						yes
+HG00663	1KG	CHS	East Asia						yes
+HG00671	1KG	CHS	East Asia						yes
+HG00672	1KG	CHS	East Asia						yes
+HG00674	1KG	CHS	East Asia						yes
+HG00675	1KG	CHS	East Asia						yes
+HG00683	1KG	CHS	East Asia						yes
+HG00684	1KG	CHS	East Asia						yes
+HG00689	1KG	CHS	East Asia						yes
+HG00690	1KG	CHS	East Asia						yes
+HG00692	1KG	CHS	East Asia						yes
+HG00693	1KG	CHS	East Asia						yes
+HG00698	1KG	CHS	East Asia						yes
+HG00699	1KG	CHS	East Asia						yes
+HG00701	1KG	CHS	East Asia						yes
+HG00704	1KG	CHS	East Asia						yes
+HG00705	1KG	CHS	East Asia						yes
+HG00707	1KG	CHS	East Asia						yes
+HG00708	1KG	CHS	East Asia						yes
+HG00717	1KG	CHS	East Asia						yes
+HG00728	1KG	CHS	East Asia						yes
+HG00729	1KG	CHS	East Asia						yes
+HG00759	1KG	CDX	East Asia						yes
+HG00766	1KG	CDX	East Asia						yes
+HG00844	1KG	CDX	East Asia						yes
+HG00851	1KG	CDX	East Asia						yes
+HG00864	1KG	CDX	East Asia						yes
+HG00867	1KG	CDX	East Asia						yes
+HG00879	1KG	CDX	East Asia						yes
+HG00881	1KG	unlabelled	East Asia						yes
+HG00956	1KG	CDX	East Asia						yes
+HG00978	1KG	CDX	East Asia						yes
+HG00982	1KG	CDX	East Asia						yes
+HG01028	1KG	CDX	East Asia						yes
+HG01029	1KG	CDX	East Asia						yes
+HG01031	1KG	CDX	East Asia						yes
+HG01046	1KG	CDX	East Asia						yes
+HG01565	1KG	PEL	Andes				yes		yes
+HG01566	1KG	PEL	Andes				yes		yes
+HG01571	1KG	PEL	Andes				yes		yes
+HG01572	1KG	PEL	Andes				yes	yes	yes
+HG01577	1KG	PEL	Andes				yes		yes
+HG01578	1KG	PEL	Andes				yes		yes
+HG01595	1KG	KHV	East Asia						yes
+HG01596	1KG	KHV	East Asia						yes
+HG01597	1KG	KHV	East Asia						yes
+HG01598	1KG	KHV	East Asia						yes
+HG01599	1KG	KHV	East Asia						yes
+HG01600	1KG	KHV	East Asia						yes
+HG01794	1KG	CDX	East Asia						yes
+HG01795	1KG	CDX	East Asia						yes
+HG01796	1KG	CDX	East Asia						yes
+HG01797	1KG	CDX	East Asia						yes
+HG01798	1KG	CDX	East Asia						yes
+HG01799	1KG	CDX	East Asia						yes
+HG01800	1KG	CDX	East Asia						yes
+HG01801	1KG	CDX	East Asia						yes
+HG01802	1KG	CDX	East Asia						yes
+HG01804	1KG	CDX	East Asia						yes
+HG01805	1KG	CDX	East Asia						yes
+HG01806	1KG	CDX	East Asia						yes
+HG01808	1KG	CDX	East Asia						yes
+HG01809	1KG	CDX	East Asia						yes
+HG01810	1KG	CDX	East Asia						yes
+HG01811	1KG	CDX	East Asia						yes
+HG01812	1KG	CDX	East Asia						yes
+HG01813	1KG	CDX	East Asia						yes
+HG01815	1KG	CDX	East Asia						yes
+HG01816	1KG	CDX	East Asia						yes
+HG01817	1KG	CDX	East Asia						yes
+HG01840	1KG	KHV	East Asia						yes
+HG01841	1KG	KHV	East Asia						yes
+HG01842	1KG	KHV	East Asia						yes
+HG01843	1KG	KHV	East Asia						yes
+HG01844	1KG	KHV	East Asia						yes
+HG01845	1KG	KHV	East Asia						yes
+HG01846	1KG	KHV	East Asia						yes
+HG01847	1KG	KHV	East Asia						yes
+HG01848	1KG	KHV	East Asia						yes
+HG01849	1KG	KHV	East Asia						yes
+HG01850	1KG	KHV	East Asia						yes
+HG01851	1KG	KHV	East Asia						yes
+HG01852	1KG	KHV	East Asia						yes
+HG01853	1KG	KHV	East Asia						yes
+HG01855	1KG	KHV	East Asia						yes
+HG01857	1KG	KHV	East Asia						yes
+HG01858	1KG	KHV	East Asia						yes
+HG01859	1KG	KHV	East Asia						yes
+HG01860	1KG	KHV	East Asia						yes
+HG01861	1KG	KHV	East Asia						yes
+HG01862	1KG	KHV	East Asia						yes
+HG01863	1KG	KHV	East Asia						yes
+HG01864	1KG	KHV	East Asia						yes
+HG01865	1KG	KHV	East Asia						yes
+HG01866	1KG	KHV	East Asia						yes
+HG01867	1KG	KHV	East Asia						yes
+HG01868	1KG	KHV	East Asia						yes
+HG01869	1KG	KHV	East Asia						yes
+HG01870	1KG	KHV	East Asia						yes
+HG01871	1KG	KHV	East Asia						yes
+HG01872	1KG	KHV	East Asia						yes
+HG01873	1KG	KHV	East Asia						yes
+HG01874	1KG	KHV	East Asia						yes
+HG01878	1KG	KHV	East Asia						yes
+HG01892	1KG	PEL	Andes				yes		yes
+HG01893	1KG	PEL	Andes				yes		yes
+HG01917	1KG	PEL	Andes				yes		yes
+HG01918	1KG	PEL	Andes				yes		yes
+HG01920	1KG	PEL	Andes				yes	yes	yes
+HG01921	1KG	PEL	Andes				yes		yes
+HG01923	1KG	PEL	Andes				yes	yes	yes
+HG01924	1KG	PEL	Andes				yes		yes
+HG01926	1KG	PEL	Andes				yes	yes	yes
+HG01927	1KG	PEL	Andes				yes	yes	yes
+HG01928	1KG	PEL	Andes					yes	
+HG01932	1KG	PEL	Andes				yes		yes
+HG01933	1KG	PEL	Andes				yes		yes
+HG01935	1KG	PEL	Andes				yes		yes
+HG01936	1KG	PEL	Andes				yes		yes
+HG01938	1KG	PEL	Andes				yes	yes	yes
+HG01939	1KG	PEL	Andes				yes		yes
+HG01941	1KG	PEL	Andes				yes		yes
+HG01942	1KG	PEL	Andes				yes		yes
+HG01944	1KG	PEL	Andes				yes		yes
+HG01945	1KG	PEL	Andes				yes		yes
+HG01947	1KG	PEL	Andes				yes		yes
+HG01948	1KG	PEL	Andes				yes		yes
+HG01950	1KG	PEL	Andes				yes		yes
+HG01951	1KG	PEL	Andes				yes	yes	yes
+HG01953	1KG	PEL	Andes				yes		yes
+HG01954	1KG	PEL	Andes				yes		yes
+HG01961	1KG	PEL	Andes				yes	yes	yes
+HG01965	1KG	PEL	Andes				yes		yes
+HG01967	1KG	PEL	Andes				yes		yes
+HG01968	1KG	PEL	Andes				yes	yes	yes
+HG01970	1KG	PEL	Andes				yes		yes
+HG01971	1KG	PEL	Andes				yes		yes
+HG01973	1KG	PEL	Andes				yes		yes
+HG01974	1KG	PEL	Andes				yes	yes	yes
+HG01976	1KG	PEL	Andes				yes		yes
+HG01977	1KG	PEL	Andes				yes		yes
+HG01979	1KG	PEL	Andes				yes		yes
+HG01980	1KG	PEL	Andes				yes		yes
+HG01982	1KG	PEL	Andes				yes		yes
+HG01983	1KG	PEL	Andes				yes		yes
+HG01991	1KG	PEL	Andes				yes		yes
+HG01992	1KG	PEL	Andes				yes		yes
+HG01997	1KG	PEL	Andes				yes		yes
+HG02002	1KG	PEL	Andes				yes		yes
+HG02003	1KG	PEL	Andes				yes		yes
+HG02006	1KG	PEL	Andes				yes		yes
+HG02008	1KG	PEL	Andes				yes		yes
+HG02016	1KG	KHV	East Asia						yes
+HG02017	1KG	KHV	East Asia						yes
+HG02019	1KG	KHV	East Asia						yes
+HG02020	1KG	KHV	East Asia						yes
+HG02023	1KG	KHV	East Asia						yes
+HG02025	1KG	KHV	East Asia						yes
+HG02026	1KG	KHV	East Asia						yes
+HG02028	1KG	KHV	East Asia						yes
+HG02029	1KG	KHV	East Asia						yes
+HG02031	1KG	KHV	East Asia						yes
+HG02032	1KG	KHV	East Asia						yes
+HG02035	1KG	KHV	East Asia						yes
+HG02040	1KG	KHV	East Asia						yes
+HG02047	1KG	KHV	East Asia						yes
+HG02048	1KG	KHV	East Asia						yes
+HG02049	1KG	KHV	East Asia						yes
+HG02050	1KG	KHV	East Asia						yes
+HG02057	1KG	KHV	East Asia						yes
+HG02058	1KG	KHV	East Asia						yes
+HG02060	1KG	KHV	East Asia						yes
+HG02061	1KG	KHV	East Asia						yes
+HG02064	1KG	KHV	East Asia						yes
+HG02067	1KG	KHV	East Asia						yes
+HG02069	1KG	KHV	East Asia						yes
+HG02070	1KG	KHV	East Asia						yes
+HG02072	1KG	KHV	East Asia						yes
+HG02073	1KG	KHV	East Asia						yes
+HG02075	1KG	KHV	East Asia						yes
+HG02076	1KG	KHV	East Asia						yes
+HG02078	1KG	KHV	East Asia						yes
+HG02079	1KG	KHV	East Asia						yes
+HG02081	1KG	KHV	East Asia						yes
+HG02082	1KG	KHV	East Asia						yes
+HG02084	1KG	KHV	East Asia						yes
+HG02085	1KG	KHV	East Asia						yes
+HG02086	1KG	KHV	East Asia						yes
+HG02087	1KG	KHV	East Asia						yes
+HG02088	1KG	KHV	East Asia						yes
+HG02089	1KG	PEL	Andes				yes		yes
+HG02090	1KG	PEL	Andes				yes		yes
+HG02102	1KG	PEL	Andes				yes		yes
+HG02104	1KG	PEL	Andes				yes		yes
+HG02105	1KG	PEL	Andes				yes	yes	yes
+HG02106	1KG	PEL	Andes					yes	
+HG02113	1KG	KHV	East Asia						yes
+HG02116	1KG	KHV	East Asia						yes
+HG02121	1KG	KHV	East Asia						yes
+HG02122	1KG	KHV	East Asia						yes
+HG02127	1KG	KHV	East Asia						yes
+HG02128	1KG	KHV	East Asia						yes
+HG02130	1KG	KHV	East Asia						yes
+HG02131	1KG	KHV	East Asia						yes
+HG02133	1KG	KHV	East Asia						yes
+HG02134	1KG	KHV	East Asia						yes
+HG02136	1KG	KHV	East Asia						yes
+HG02137	1KG	KHV	East Asia						yes
+HG02138	1KG	KHV	East Asia						yes
+HG02139	1KG	KHV	East Asia						yes
+HG02140	1KG	KHV	East Asia						yes
+HG02141	1KG	KHV	East Asia						yes
+HG02142	1KG	KHV	East Asia						yes
+HG02146	1KG	PEL	Andes				yes		yes
+HG02147	1KG	PEL	Andes				yes		yes
+HG02150	1KG	PEL	Andes				yes	yes	yes
+HG02151	1KG	CDX	East Asia						yes
+HG02152	1KG	CDX	East Asia						yes
+HG02153	1KG	CDX	East Asia						yes
+HG02154	1KG	CDX	East Asia						yes
+HG02155	1KG	CDX	East Asia						yes
+HG02156	1KG	CDX	East Asia						yes
+HG02164	1KG	CDX	East Asia						yes
+HG02165	1KG	CDX	East Asia						yes
+HG02166	1KG	CDX	East Asia						yes
+HG02178	1KG	CDX	East Asia						yes
+HG02179	1KG	unlabelled	East Asia						yes
+HG02180	1KG	CDX	East Asia						yes
+HG02181	1KG	CDX	East Asia						yes
+HG02182	1KG	CDX	East Asia						yes
+HG02184	1KG	CDX	East Asia						yes
+HG02185	1KG	CDX	East Asia						yes
+HG02186	1KG	CDX	East Asia						yes
+HG02187	1KG	CDX	East Asia						yes
+HG02188	1KG	CDX	East Asia						yes
+HG02190	1KG	CDX	East Asia						yes
+HG02250	1KG	CDX	East Asia						yes
+HG02252	1KG	PEL	Andes				yes		yes
+HG02253	1KG	PEL	Andes				yes		yes
+HG02259	1KG	PEL	Andes				yes	yes	yes
+HG02260	1KG	PEL	Andes				yes		yes
+HG02262	1KG	PEL	Andes				yes		yes
+HG02265	1KG	PEL	Andes				yes	yes	yes
+HG02266	1KG	PEL	Andes				yes	yes	yes
+HG02271	1KG	PEL	Andes				yes	yes	yes
+HG02272	1KG	PEL	Andes				yes	yes	yes
+HG02273	1KG	PEL	Andes					yes	
+HG02274	1KG	PEL	Andes				yes		yes
+HG02275	1KG	PEL	Andes				yes	yes	yes
+HG02277	1KG	PEL	Andes				yes		yes
+HG02278	1KG	PEL	Andes				yes		yes
+HG02285	1KG	PEL	Andes				yes		yes
+HG02286	1KG	PEL	Andes				yes		yes
+HG02291	1KG	PEL	Andes				yes	yes	yes
+HG02292	1KG	PEL	Andes				yes		yes
+HG02299	1KG	PEL	Andes				yes		yes
+HG02301	1KG	PEL	Andes				yes		yes
+HG02302	1KG	PEL	Andes				yes		yes
+HG02304	1KG	PEL	Andes				yes		yes
+HG02312	1KG	PEL	Andes				yes		yes
+HG02345	1KG	PEL	Andes				yes		yes
+HG02348	1KG	PEL	Andes				yes		yes
+HG02351	1KG	CDX	East Asia						yes
+HG02353	1KG	CDX	East Asia						yes
+HG02355	1KG	CDX	East Asia						yes
+HG02356	1KG	CDX	East Asia						yes
+HG02360	1KG	CDX	East Asia						yes
+HG02364	1KG	CDX	East Asia						yes
+HG02367	1KG	CDX	East Asia						yes
+HG02371	1KG	CDX	East Asia						yes
+HG02373	1KG	CDX	East Asia						yes
+HG02374	1KG	CDX	East Asia						yes
+HG02375	1KG	CDX	East Asia						yes
+HG02379	1KG	unlabelled	East Asia						yes
+HG02380	1KG	CDX	East Asia						yes
+HG02382	1KG	CDX	East Asia						yes
+HG02383	1KG	CDX	East Asia						yes
+HG02385	1KG	CDX	East Asia						yes
+HG02386	1KG	CDX	East Asia						yes
+HG02389	1KG	CDX	East Asia						yes
+HG02390	1KG	CDX	East Asia						yes
+HG02391	1KG	CDX	East Asia						yes
+HG02392	1KG	CDX	East Asia						yes
+HG02394	1KG	CDX	East Asia						yes
+HG02395	1KG	CDX	East Asia						yes
+HG02396	1KG	CDX	East Asia						yes
+HG02397	1KG	CDX	East Asia						yes
+HG02398	1KG	CDX	East Asia						yes
+HG02399	1KG	CDX	East Asia						yes
+HG02401	1KG	CDX	East Asia						yes
+HG02402	1KG	CDX	East Asia						yes
+HG02406	1KG	CDX	East Asia						yes
+HG02407	1KG	CDX	East Asia						yes
+HG02408	1KG	CDX	East Asia						yes
+HG02409	1KG	CDX	East Asia						yes
+HG02410	1KG	CDX	East Asia						yes
+HG02425	1KG	PEL	Andes				yes		yes
+HG02512	1KG	KHV	East Asia						yes
+HG02513	1KG	KHV	East Asia						yes
+HG02521	1KG	KHV	East Asia						yes
+HG02522	1KG	KHV	East Asia						yes
+HG02524	1KG	KHV	East Asia						yes
+HG02525	1KG	KHV	East Asia						yes
+HGDP00703	HGDP	Colombian	Northern South America	yes	yes	yes			
+HGDP00704	HGDP	Colombian	Northern South America	yes	yes	yes		yes	
+HGDP00832	HGDP	Surui	Lowland South America	yes	yes	yes		yes	
+HGDP00837	HGDP	Surui	Lowland South America	yes	yes	yes		yes	
+HGDP00838	HGDP	Surui	Lowland South America	yes	yes	yes		yes	
+HGDP00854	HGDP	Maya	Maya (southeastern Mexico)	yes	yes	yes		yes	
+HGDP00856	HGDP	Maya	Maya (southeastern Mexico)	yes	yes	yes		yes	
+HGDP00858	HGDP	Maya	Maya (southeastern Mexico)	yes	yes	yes		yes	
+HGDP00859	HGDP	Maya	Maya (southeastern Mexico)	yes	yes	yes		yes	
+HGDP00860	HGDP	Maya	Maya (southeastern Mexico)	yes	yes	yes			
+HGDP00861	HGDP	Maya	Maya (southeastern Mexico)	yes	yes	yes			
+HGDP00862	HGDP	Maya	Maya (southeastern Mexico)	yes	yes	yes		yes	
+HGDP00863	HGDP	Maya	Maya (southeastern Mexico)	yes	yes	yes		yes	
+HGDP00864	HGDP	Maya	Maya (southeastern Mexico)	yes	yes	yes		yes	
+HGDP00877	HGDP	Maya	Maya (southeastern Mexico)	yes	yes	yes			
+HGDP00995	HGDP	Karitiana	Lowland South America	yes	yes	yes		yes	
+HGDP01001	HGDP	Karitiana	Lowland South America	yes	yes	yes		yes	
+HGDP01006	HGDP	Karitiana	Lowland South America	yes	yes	yes		yes	
+HGDP01009	HGDP	Karitiana	Lowland South America	yes	yes	yes		yes	
+HGDP01010	HGDP	Karitiana	Lowland South America	yes	yes	yes		yes	
+HGDP01037	HGDP	Pima	Northern & western Mexico	yes	yes	yes		yes	
+HGDP01041	HGDP	Pima	Northern & western Mexico	yes	yes	yes		yes	
+HGDP01043	HGDP	Pima	Northern & western Mexico	yes	yes	yes		yes	
+HGDP01050	HGDP	Pima	Northern & western Mexico	yes	yes	yes		yes	
+HGDP01051	HGDP	Pima	Northern & western Mexico	yes	yes	yes		yes	
+HGDP01053	HGDP	Pima	Northern & western Mexico	yes	yes	yes		yes	
+LP6005441-DNA_B04	SGDP	Colombian	Northern South America	yes	yes	yes		yes	
+LP6005441-DNA_B12	SGDP	Surui	Lowland South America	yes	yes	yes		yes	
+LP6005441-DNA_F10	SGDP	Pima	Northern & western Mexico	yes	yes	yes		yes	
+LP6005441-DNA_H06	SGDP	Karitiana	Lowland South America	yes	yes	yes		yes	
+LP6005441-DNA_H07	HGDP	Maya	Maya (southeastern Mexico)	yes	yes	yes		yes	
+MXB_10544	MXB	MXB:Nahua	Central Mexico			yes			
+MXB_10610	MXB	MXB:Tarahumara	Northern & western Mexico			yes			
+MXB_11339	MXB	MXB:Nahua	Central Mexico			yes			
+MXB_11619	MXB	MXB:Tarahumara	Northern & western Mexico			yes			
+MXB_12529	MXB	MXB:Nahua	Central Mexico			yes			
+MXB_13075	MXB	MXB:Nahua	Central Mexico			yes			
+MXB_13175	MXB	MXB:Tarahumara	Northern & western Mexico		yes	yes		yes	
+MXB_15210	MXB	MXB:Maya	Maya (southeastern Mexico)			yes			
+MXB_15727	MXB	MXB:Totonac	Central Mexico			yes			
+MXB_15887	MXB	MXB:Totonac	Central Mexico			yes			
+MXB_160	MXB	MXB:Nahua	Central Mexico			yes			
+MXB_1655	MXB	MXB:Nahua	Central Mexico			yes			
+MXB_19262	MXB	MXB:Zapotec/Mazatec	Oaxaca (southern Mexico)			yes			
+MXB_19369	MXB	MXB:Zapotec/Mazatec	Oaxaca (southern Mexico)			yes			
+MXB_20305	MXB	MXB:Maya	Maya (southeastern Mexico)			yes			
+MXB_20306	MXB	MXB:Maya	Maya (southeastern Mexico)			yes			
+MXB_22419	MXB	MXB:Maya	Maya (southeastern Mexico)		yes	yes		yes	
+MXB_22998	MXB	MXB:Zapotec/Mazatec	Oaxaca (southern Mexico)			yes			
+MXB_23094	MXB	MXB:Nahua	Central Mexico			yes			
+MXB_23097	MXB	MXB:Nahua	Central Mexico			yes			
+MXB_24133	MXB	MXB:Maya	Maya (southeastern Mexico)		yes	yes		yes	
+MXB_24186	MXB	MXB:Maya	Maya (southeastern Mexico)		yes	yes		yes	
+MXB_24586	MXB	MXB:Huichol	Northern & western Mexico			yes			
+MXB_2641	MXB	MXB:Nahua	Central Mexico			yes			
+MXB_28337	MXB	MXB:Zapotec/Mazatec	Oaxaca (southern Mexico)			yes			
+MXB_28339	MXB	MXB:Zapotec/Mazatec	Oaxaca (southern Mexico)			yes			
+MXB_28344	MXB	MXB:Zapotec/Mazatec	Oaxaca (southern Mexico)		yes	yes		yes	
+MXB_28452	MXB	MXB:Zapotec/Mazatec	Oaxaca (southern Mexico)		yes	yes		yes	
+MXB_28564	MXB	MXB:Zapotec/Mazatec	Oaxaca (southern Mexico)		yes	yes		yes	
+MXB_29762	MXB	MXB:Nahua	Central Mexico		yes	yes		yes	
+MXB_30112	MXB	MXB:Huichol	Northern & western Mexico		yes	yes		yes	
+MXB_32325	MXB	MXB:Maya	Maya (southeastern Mexico)		yes	yes		yes	
+MXB_33270	MXB	MXB:Nahua	Central Mexico		yes	yes		yes	
+MXB_35177	MXB	MXB:Nahua	Central Mexico		yes	yes		yes	
+MXB_35474	MXB	MXB:Tzotzil	Maya (southeastern Mexico)			yes			
+MXB_35488	MXB	MXB:Tzotzil	Maya (southeastern Mexico)			yes			
+MXB_3573	MXB	MXB:Nahua	Central Mexico		yes	yes		yes	
+MXB_36131	MXB	MXB:Tzotzil	Maya (southeastern Mexico)		yes	yes		yes	
+MXB_37448	MXB	MXB:Zapotec/Mazatec	Oaxaca (southern Mexico)		yes	yes		yes	
+MXB_39462	MXB	MXB:Nahua	Central Mexico		yes	yes		yes	
+MXB_3990	MXB	MXB:Nahua	Central Mexico		yes	yes		yes	
+MXB_40340	MXB	MXB:Nahua	Central Mexico		yes	yes		yes	
+MXB_40376	MXB	MXB:Totonac	Central Mexico			yes			
+MXB_40870	MXB	MXB:Tzotzil	Maya (southeastern Mexico)		yes	yes		yes	
+MXB_42639	MXB	MXB:Nahua	Central Mexico		yes	yes		yes	
+MXB_42990	MXB	MXB:Totonac	Central Mexico		yes	yes		yes	
+MXB_42994	MXB	MXB:Totonac	Central Mexico		yes	yes		yes	
+MXB_5576	MXB	MXB:Nahua	Central Mexico		yes	yes		yes	
+MXB_9395	MXB	MXB:Totonac	Central Mexico		yes	yes		yes	
+MXB_9855	MXB	MXB:Zapotec/Mazatec	Oaxaca (southern Mexico)		yes	yes		yes	
+NA18525	1KG	CHB	East Asia						yes
+NA18526	1KG	CHB	East Asia						yes
+NA18528	1KG	CHB	East Asia						yes
+NA18530	1KG	CHB	East Asia						yes
+NA18531	1KG	CHB	East Asia						yes
+NA18532	1KG	CHB	East Asia						yes
+NA18533	1KG	CHB	East Asia						yes
+NA18534	1KG	CHB	East Asia						yes
+NA18535	1KG	CHB	East Asia						yes
+NA18536	1KG	CHB	East Asia						yes
+NA18537	1KG	CHB	East Asia						yes
+NA18538	1KG	CHB	East Asia						yes
+NA18539	1KG	CHB	East Asia						yes
+NA18541	1KG	CHB	East Asia						yes
+NA18542	1KG	CHB	East Asia						yes
+NA18543	1KG	CHB	East Asia						yes
+NA18544	1KG	CHB	East Asia						yes
+NA18545	1KG	CHB	East Asia						yes
+NA18546	1KG	CHB	East Asia						yes
+NA18547	1KG	CHB	East Asia						yes
+NA18548	1KG	CHB	East Asia						yes
+NA18549	1KG	CHB	East Asia						yes
+NA18550	1KG	CHB	East Asia						yes
+NA18552	1KG	CHB	East Asia						yes
+NA18553	1KG	CHB	East Asia						yes
+NA18555	1KG	CHB	East Asia						yes
+NA18557	1KG	CHB	East Asia						yes
+NA18558	1KG	CHB	East Asia						yes
+NA18559	1KG	CHB	East Asia						yes
+NA18560	1KG	CHB	East Asia						yes
+NA18561	1KG	CHB	East Asia						yes
+NA18562	1KG	CHB	East Asia						yes
+NA18563	1KG	CHB	East Asia						yes
+NA18564	1KG	CHB	East Asia						yes
+NA18565	1KG	CHB	East Asia						yes
+NA18566	1KG	CHB	East Asia						yes
+NA18567	1KG	CHB	East Asia						yes
+NA18570	1KG	CHB	East Asia						yes
+NA18571	1KG	CHB	East Asia						yes
+NA18572	1KG	CHB	East Asia						yes
+NA18573	1KG	CHB	East Asia						yes
+NA18574	1KG	CHB	East Asia						yes
+NA18577	1KG	CHB	East Asia						yes
+NA18579	1KG	CHB	East Asia						yes
+NA18582	1KG	CHB	East Asia						yes
+NA18591	1KG	CHB	East Asia						yes
+NA18592	1KG	CHB	East Asia						yes
+NA18593	1KG	CHB	East Asia						yes
+NA18595	1KG	CHB	East Asia						yes
+NA18596	1KG	CHB	East Asia						yes
+NA18597	1KG	CHB	East Asia						yes
+NA18599	1KG	CHB	East Asia						yes
+NA18602	1KG	CHB	East Asia						yes
+NA18603	1KG	CHB	East Asia						yes
+NA18605	1KG	CHB	East Asia						yes
+NA18606	1KG	CHB	East Asia						yes
+NA18608	1KG	CHB	East Asia						yes
+NA18609	1KG	CHB	East Asia						yes
+NA18610	1KG	CHB	East Asia						yes
+NA18611	1KG	CHB	East Asia						yes
+NA18612	1KG	CHB	East Asia						yes
+NA18613	1KG	CHB	East Asia						yes
+NA18614	1KG	CHB	East Asia						yes
+NA18615	1KG	CHB	East Asia						yes
+NA18616	1KG	CHB	East Asia						yes
+NA18617	1KG	CHB	East Asia						yes
+NA18618	1KG	CHB	East Asia						yes
+NA18619	1KG	CHB	East Asia						yes
+NA18620	1KG	CHB	East Asia						yes
+NA18621	1KG	CHB	East Asia						yes
+NA18622	1KG	CHB	East Asia						yes
+NA18623	1KG	CHB	East Asia						yes
+NA18624	1KG	CHB	East Asia						yes
+NA18625	1KG	CHB	East Asia						yes
+NA18626	1KG	CHB	East Asia						yes
+NA18627	1KG	CHB	East Asia						yes
+NA18628	1KG	CHB	East Asia						yes
+NA18629	1KG	CHB	East Asia						yes
+NA18630	1KG	CHB	East Asia						yes
+NA18631	1KG	CHB	East Asia						yes
+NA18632	1KG	CHB	East Asia						yes
+NA18633	1KG	CHB	East Asia						yes
+NA18634	1KG	CHB	East Asia						yes
+NA18635	1KG	CHB	East Asia						yes
+NA18636	1KG	CHB	East Asia						yes
+NA18638	1KG	CHB	East Asia						yes
+NA18639	1KG	CHB	East Asia						yes
+NA18640	1KG	CHB	East Asia						yes
+NA18641	1KG	CHB	East Asia						yes
+NA18642	1KG	CHB	East Asia						yes
+NA18643	1KG	CHB	East Asia						yes
+NA18644	1KG	CHB	East Asia						yes
+NA18645	1KG	CHB	East Asia						yes
+NA18646	1KG	CHB	East Asia						yes
+NA18647	1KG	CHB	East Asia						yes
+NA18648	1KG	CHB	East Asia						yes
+NA18740	1KG	CHB	East Asia						yes
+NA18745	1KG	CHB	East Asia						yes
+NA18747	1KG	CHB	East Asia						yes
+NA18748	1KG	CHB	East Asia						yes
+NA18749	1KG	CHB	East Asia						yes
+NA18757	1KG	CHB	East Asia						yes
+NA18939	1KG	JPT	East Asia						yes
+NA18940	1KG	JPT	East Asia						yes
+NA18941	1KG	JPT	East Asia						yes
+NA18942	1KG	JPT	East Asia						yes
+NA18943	1KG	JPT	East Asia						yes
+NA18944	1KG	JPT	East Asia						yes
+NA18945	1KG	JPT	East Asia						yes
+NA18946	1KG	JPT	East Asia						yes
+NA18947	1KG	JPT	East Asia						yes
+NA18948	1KG	JPT	East Asia						yes
+NA18949	1KG	JPT	East Asia						yes
+NA18950	1KG	JPT	East Asia						yes
+NA18951	1KG	JPT	East Asia						yes
+NA18952	1KG	JPT	East Asia						yes
+NA18953	1KG	JPT	East Asia						yes
+NA18954	1KG	JPT	East Asia						yes
+NA18956	1KG	JPT	East Asia						yes
+NA18957	1KG	JPT	East Asia						yes
+NA18959	1KG	JPT	East Asia						yes
+NA18960	1KG	JPT	East Asia						yes
+NA18961	1KG	JPT	East Asia						yes
+NA18962	1KG	JPT	East Asia						yes
+NA18963	1KG	JPT	East Asia						yes
+NA18964	1KG	JPT	East Asia						yes
+NA18965	1KG	JPT	East Asia						yes
+NA18966	1KG	JPT	East Asia						yes
+NA18967	1KG	JPT	East Asia						yes
+NA18968	1KG	JPT	East Asia						yes
+NA18969	1KG	JPT	East Asia						yes
+NA18970	1KG	JPT	East Asia						yes
+NA18971	1KG	JPT	East Asia						yes
+NA18972	1KG	JPT	East Asia						yes
+NA18973	1KG	JPT	East Asia						yes
+NA18974	1KG	JPT	East Asia						yes
+NA18975	1KG	JPT	East Asia						yes
+NA18976	1KG	JPT	East Asia						yes
+NA18977	1KG	JPT	East Asia						yes
+NA18979	1KG	JPT	East Asia						yes
+NA18980	1KG	JPT	East Asia						yes
+NA18981	1KG	JPT	East Asia						yes
+NA18982	1KG	JPT	East Asia						yes
+NA18983	1KG	JPT	East Asia						yes
+NA18984	1KG	JPT	East Asia						yes
+NA18985	1KG	JPT	East Asia						yes
+NA18986	1KG	JPT	East Asia						yes
+NA18987	1KG	JPT	East Asia						yes
+NA18988	1KG	JPT	East Asia						yes
+NA18989	1KG	JPT	East Asia						yes
+NA18990	1KG	JPT	East Asia						yes
+NA18991	1KG	JPT	East Asia						yes
+NA18992	1KG	JPT	East Asia						yes
+NA18993	1KG	JPT	East Asia						yes
+NA18994	1KG	JPT	East Asia						yes
+NA18995	1KG	JPT	East Asia						yes
+NA18997	1KG	JPT	East Asia						yes
+NA18998	1KG	JPT	East Asia						yes
+NA18999	1KG	JPT	East Asia						yes
+NA19000	1KG	JPT	East Asia						yes
+NA19001	1KG	JPT	East Asia						yes
+NA19002	1KG	JPT	East Asia						yes
+NA19003	1KG	JPT	East Asia						yes
+NA19004	1KG	JPT	East Asia						yes
+NA19005	1KG	JPT	East Asia						yes
+NA19006	1KG	JPT	East Asia						yes
+NA19007	1KG	JPT	East Asia						yes
+NA19009	1KG	JPT	East Asia						yes
+NA19010	1KG	JPT	East Asia						yes
+NA19011	1KG	JPT	East Asia						yes
+NA19012	1KG	JPT	East Asia						yes
+NA19055	1KG	JPT	East Asia						yes
+NA19056	1KG	JPT	East Asia						yes
+NA19057	1KG	JPT	East Asia						yes
+NA19058	1KG	JPT	East Asia						yes
+NA19059	1KG	JPT	East Asia						yes
+NA19060	1KG	JPT	East Asia						yes
+NA19062	1KG	JPT	East Asia						yes
+NA19063	1KG	JPT	East Asia						yes
+NA19064	1KG	JPT	East Asia						yes
+NA19065	1KG	JPT	East Asia						yes
+NA19066	1KG	JPT	East Asia						yes
+NA19067	1KG	JPT	East Asia						yes
+NA19068	1KG	JPT	East Asia						yes
+NA19070	1KG	JPT	East Asia						yes
+NA19072	1KG	JPT	East Asia						yes
+NA19074	1KG	JPT	East Asia						yes
+NA19075	1KG	JPT	East Asia						yes
+NA19076	1KG	JPT	East Asia						yes
+NA19077	1KG	JPT	East Asia						yes
+NA19078	1KG	JPT	East Asia						yes
+NA19079	1KG	JPT	East Asia						yes
+NA19080	1KG	JPT	East Asia						yes
+NA19081	1KG	JPT	East Asia						yes
+NA19082	1KG	JPT	East Asia						yes
+NA19083	1KG	JPT	East Asia						yes
+NA19084	1KG	JPT	East Asia						yes
+NA19085	1KG	JPT	East Asia						yes
+NA19086	1KG	JPT	East Asia						yes
+NA19087	1KG	JPT	East Asia						yes
+NA19088	1KG	JPT	East Asia						yes
+NA19089	1KG	JPT	East Asia						yes
+NA19090	1KG	JPT	East Asia						yes
+NA19091	1KG	JPT	East Asia						yes
+NA19728	1KG	MXL	Central Mexico					yes	
+NA19731	1KG	MXL	Central Mexico					yes	
+NA19732	1KG	MXL	Central Mexico					yes	
+NA19733	1KG	MXL	Central Mexico					yes	
+S_Chane-1.DG	SGDP	Chane	Lowland South America					yes	
+S_Mixe-2.DG	SGDP	Mixe	Oaxaca (southern Mexico)					yes	
+S_Mixe-3.DG	SGDP	Mixe	Oaxaca (southern Mexico)					yes	
+S_Mixtec-1.DG	SGDP	Mixtec	Oaxaca (southern Mexico)					yes	
+S_Quechua-1.DG	SGDP	Quechua	Andes					yes	
+S_Quechua-2.DG	SGDP	Quechua	Andes					yes	
+S_Quechua-3.DG	SGDP	Quechua	Andes					yes	
+S_Zapotec-1.DG	SGDP	Zapotec	Oaxaca (southern Mexico)					yes	
+S_Zapotec-2.DG	SGDP	Zapotec	Oaxaca (southern Mexico)					yes	

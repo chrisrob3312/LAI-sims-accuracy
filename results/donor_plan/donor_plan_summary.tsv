@@ -1,0 +1,15 @@
+list	pop	donors	candidates	relative_free_candidates	current_cost	current_with_relative	current_related_pairs	best_cost	kept	replaced	note
+afr_simulation	YRI	29	67	3	16	26	0	13	26	3	
+amr_simulation	Colombian	4	4	4	0	0	0	0	4	0	current set already as good
+amr_simulation	Karitiana	6	6	6	0	0	0	0	6	0	current set already as good
+amr_simulation	Maya	10	10	10	0	0	0	0	10	0	current set already as good
+amr_simulation	Pima	7	7	7	0	0	0	0	7	0	current set already as good
+amr_simulation	Surui	4	4	4	0	0	0	0	4	0	current set already as good
+eur_simulation	IBS	30	45	0	15	30	0	15	30	0	current set already as good
+mxb_simulation	Huichol	1	1	1	0	0	0	0	1	0	current set already as good
+mxb_simulation	Maya	3	3	3	0	0	0	0	3	0	current set already as good
+mxb_simulation	Nahua	9	9	9	0	0	0	0	9	0	current set already as good
+mxb_simulation	Tarahumara	2	2	2	0	0	0	0	2	0	current set already as good
+mxb_simulation	Totonac	3	3	3	0	0	0	0	3	0	current set already as good
+mxb_simulation	Tzotzil	2	2	2	0	0	0	0	2	0	current set already as good
+mxb_simulation	Zapotec/Mazatec	5	5	5	0	0	0	0	5	0	current set already as good

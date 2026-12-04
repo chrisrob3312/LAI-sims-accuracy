@@ -1,0 +1,152 @@
+========================================================================
+ BENCHMARK COHORT -- composition after 4a's ADMIXTURE (K=7 from 17 Nov)
+========================================================================
+ panel       /storage/atkinson/home/magyar/Projects/01_REDIAL_Projects/01_LAI_Accuracy_MXBiobank/04_homogeneity_panel/lai_ref_panel_samples.k7.tsv
+ split       /storage/atkinson/home/magyar/LAI-sims-accuracy/reference_ids (suffix bench)
+ threshold   flat 0.94
+
+ REAL TEST GENOMES
+------------------------------------------------------------------------
+ component      homog  admixed  unassigned   total    ref
+ AFR               15        4           0      19   full
+ AMR               10       14           0      24   full
+ EAS               17      128           0     145   full
+ EUR               10      132           0     142   full
+ MEN               10      244           0     254   full
+ OCE               16        2           0      18   thin
+ SAS               10      173           0     183   full
+ TOTAL             88      697           0     785
+
+ real_homogeneous  top Q >= threshold and argmax == assigned super-pop
+ real_admixed      naturally admixed, or argmax disagrees with the label
+ real_unassigned   OTH, the leftover cluster when 4a runs above K=7 -- no
+                   reference ancestry fits, so it is neither homogeneous
+                   nor admixed between named components. These are the
+                   multiracial-like individuals a real diverse cohort
+                   carries, and every one not in a reference panel is
+                   included here on purpose.
+
+ ref column: full / thin (< 25 reference samples) / none. A thin or
+ absent reference panel is a property of the PANEL, not of the person,
+ which is why it is separate from sample_type: it lets 'imputation with
+ a thin reference' be asked apart from 'imputation on someone no
+ reference fits'. OCE and OTH are the groups that cannot be pooled into
+ a stratified analysis, and they are in the cohort for that reason.
+
+ SUPERVISED ANCHORS
+------------------------------------------------------------------------
+ Anchors are ONLY the mechanism that identifies the pools. The
+ supervised ADMIXTURE run is not a method under evaluation: its Q is
+ never an outcome of the benchmark, which scores imputation against
+ WGS truth and local ancestry on the SIMULATED individuals against
+ their .hanc tracts. So anchors are NOT excluded from anything -- they
+ are eligible for donor, reference or real test sample, subject to the
+ same rules as everyone else (no 1KG donor, no 1KG real test genome).
+
+ Their homogeneity is read from the UNSUPERVISED Q, because the
+ supervised value is ~1.0 by construction for an anchor -- that sample
+ IS the prior. The unsupervised Q is both the honest reading and the
+ one that selected them: 4a's stage A takes the top-N by unsupervised
+ Q per super-pop, so anchor homogeneity is an empirical finding, just
+ one recorded in a different column. See q_source in the manifest.
+
+ super-pop     anchors  also donor  also reference
+ AFR                50           2               2
+ AMR                50          21              26
+ EAS                50           2              10
+ EUR                50           8              15
+ MEN                50          24              18
+ OCE                29           0              14
+ SAS                50           0               9
+ TOTAL             329          57              94
+
+ 57 donor, 94 reference, 31 real test sample, 178 unallocated.
+ All four are fine. Anchors being the purest samples makes them
+ good donors and good reference members, and an anchor that is a
+ real test genome is a genuinely homogeneous genome by the
+ unsupervised reading.
+
+ LABEL vs ARGMAX CONCORDANCE
+------------------------------------------------------------------------
+ The supervised argmax and the metadata super-pop are two independently
+ built vocabularies. Homogeneity is decided on Q alone, so a mismatch
+ does NOT change sample_type -- but a super-pop that is mostly
+ discordant is a HARMONISATION problem, not a biological finding: it
+ means that cohort's labels are not mapped to this vocabulary (4a's
+ super_pop_of() is where MXB -> AMR, CSA -> SAS and MID -> MEN live).
+
+ label       concordant  discordant  pct disc
+ AFR                 18           0        0%
+ AMR                 19           0        0%
+ EAS                120          11        8%
+ EUR                136           5        4%
+ MEN                249           5        2%
+ OCE                 18           4       18%
+ SAS                179          21       10%
+ TOTAL              739          46        6%
+
+ Real genomes have no recorded tracts, so they are NEVER scored for
+ local-ancestry accuracy. They are used for:
+   1. imputation accuracy, calibration and retention
+   2. power and GWAS simulations -- TOGETHER WITH the simulated
+      individuals, since a few hundred real genomes alone is too
+      few. Use N_eff from cohort-power-summary.py, not the roster
+      count: donor reuse makes simulated individuals relatives.
+ The second is why the real half cannot be replaced by more simulated
+ individuals: power depends on the LD structure, allele-frequency
+ spectrum and relatedness the genotypes actually carry, and simulated
+ genomes from a finite donor pool have compressed haplotype diversity
+ plus donor-reuse cryptic relatedness, which makes power estimated on
+ them optimistic and uncorrectable after the fact.
+
+ EXCLUDED FROM THE TEST SET
+------------------------------------------------------------------------
+ 1000 Genomes (in server panels)         2919
+ KING duplicate drop                      130
+ donor                                    322
+ inside a server reference panel           33
+ reference panel                          368
+
+ CHIP x BUILD CELLS
+------------------------------------------------------------------------
+ design: one-cell
+ Every individual is on exactly one chip and one build. Cheapest,
+ but the liftover effect competes with between-person variance.
+
+ cell                simulated   real   total
+ snp6/hg19                 266    131     397
+ snp6/hg38                 266    131     397
+ affy500k/hg19             267    131     398
+ affy500k/hg38             267    131     398
+ gsa/hg19                  267    131     398
+ gsa/hg38                  267    130     397
+ TOTAL                    1600    785    2385
+
+ real-sample spread across cells: 1 (balanced)
+
+ THE TWO DECISIONS SECTION 5 DEFERS TO THESE COUNTS
+------------------------------------------------------------------------
+ component   donors   haps  indiv needing it  haps/indiv
+ AFR             82    164               960       0.171
+ EAS            113    226               260       0.869
+ EUR             32     64              1360       0.047
+ MEN             29     58               460       0.126
+ NAT             66    132               560       0.236
+
+ SAS: no model simulates SAS (decided 18 Nov: too few homogeneous
+      SAS genomes outside 1000 Genomes to simulate from). 0 donors.
+      Read from REAL genomes instead: 10 real_homogeneous +
+      173 real_admixed SAS test genomes. No SAS local-ancestry
+      truth set until more homogeneous SAS genomes arrive (DUAs).
+
+ OCE: 0 donors; no model in Table 1 uses OCE.
+      16 real_homogeneous + 2 real_admixed OCE test samples
+      carry the OCE reading instead. Confirm OCE stays unsimulated.
+
+========================================================================
+ NEXT: step 6  6b_simulate_benchmark_cohort_clm.sh  (the 1,600 simulated)
+       step 7  6c_extract_real_test_genomes_clm.sh (the real half)
+       transfer 6a_transfer_to_mab_clm.sh benchmark
+       step 10 6d_write_chip_cells_clm.sh           (chip x build cells)
+ NOT BUILT: step 11 (tables, checksums, provenance).
+========================================================================
