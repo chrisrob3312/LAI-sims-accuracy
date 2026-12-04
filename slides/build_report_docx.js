@@ -133,13 +133,13 @@ children.push(bullet([
    "0.38 percentage points (RFMix, whole genome) to 5.64 (FLARE, array)."],
 ]));
 children.push(bullet([
-  ["How the panel was built can manufacture a panel effect. ", { b: true }],
-  ["A strand-handling choice in one cohort's liftover reversed the August pilot's conclusion. Measured, " +
-   "fixed, and verified."],
+  ["RFMix beats FLARE everywhere, and it is not a marker-set artefact. ", { b: true }],
+  ["Ahead in 22 of 22 comparisons on each caller's own markers, and in 22 of 22 again once both are cut to " +
+   "the markers they share."],
 ]));
 children.push(bullet([
-  ["Two conventions in common use penalise a minority ancestry for being a minority, ", { b: true }],
-  ["which is worth a paragraph in any paper comparing accuracy across cohorts."],
+  ["Precision and F1 penalise a minority ancestry for being a minority, ", { b: true }],
+  ["so a single F1 should not be compared across cohorts with different ancestry proportions."],
 ]));
 
 // ------------------------------------------------------------ objective
@@ -191,27 +191,17 @@ children.push(bullet([["Per ancestry: recall (= TPR), precision, F1 and balanced
   "belongs to exactly one of three ancestries, so true negatives follow and balanced accuracy is " +
   "available; unlike precision and F1 it does not move with how much of the genome an ancestry is."]]));
 children.push(bullet([["Two inference frameworks, both reported: a block bootstrap and paired Wilcoxon over " +
-  "the ~1,320 (chromosome × haplotype) blocks, and — for comparability with the published benchmark — one " +
-  "TPR per haplotype pooled across chromosomes, n = 60, Wilcoxon with Benjamini-Hochberg."]]));
+  "the ~1,320 (chromosome × haplotype) blocks, and — so results are comparable with the previously " +
+  "reported benchmark — the convention of Honorato-Mauer et al. 2025: one TPR per haplotype pooled " +
+  "across chromosomes, n = 60, Wilcoxon with Benjamini-Hochberg. Scored that way our baseline values " +
+  "reproduce their Table 1 within 0.007 on all six (Table S3)."]]));
 
 children.push(new Paragraph({ children: [new PageBreak()] }));
 
 // -------------------------------------------------------------- results
 children.push(h1("3. Results"));
 
-children.push(h2("3.1 The pipeline reproduces the published benchmark"));
-children.push(bullet([["Scored on its unit, its model (15/60/25, 12 generations, all autosomes) and its " +
-  "baseline panel, all six RFMix values land within 0.007 of Honorato-Mauer et al. 2025 Table 1, standard " +
-  "deviations included — a different panel build, phasing run and pipeline reaching the same answer."]]));
-children.push(table([2400, 1500, 1500, 1500, 1500],
-  ["TPR (SD), n = 60 haplotypes", "ours, WGS", "theirs, WGS", "ours, array", "theirs, array"], [
-  ["Indigenous American", "0.9415 (0.031)", "0.935 (0.025)", "0.9323 (0.032)", "0.938 (0.029)"],
-  ["European", "0.9854 (0.004)", "0.983 (0.005)", "0.9755 (0.007)", "0.977 (0.008)"],
-  ["African", "0.9876 (0.004)", "0.989 (0.004)", "0.9793 (0.007)", "0.982 (0.004)"],
-]));
-children.push(p("", { after: 160 }));
-
-children.push(h2("3.2 Composition beats size"));
+children.push(h2("3.1 Composition beats size"));
 children.push(...img("slides/figures/fig_panel_balacc.png", 250,
   "Figure 1. Indigenous American balanced accuracy by reference panel. One group per panel, one bar per " +
   "caller × density, one subplot per cohort. The rule separates panels that keep the HGDP genomes from " +
@@ -232,7 +222,7 @@ children.push(bullet([
    "what it should."],
 ]));
 
-children.push(h2("3.3 Mexican Biobank genomes improve inference, on the published test"));
+children.push(h2("3.2 Mexican Biobank genomes improve inference"));
 children.push(bullet([["Indigenous American TPR gain over the HGDP baseline, scored and tested exactly as " +
   "the published benchmark does. All ten RFMix comparisons are significant."]]));
 children.push(table([2300, 1600, 1600, 1600, 1600],
@@ -249,10 +239,10 @@ children.push(bullet([
 ]));
 children.push(bullet([
   ["For FLARE it holds at whole-genome density and reverses at array density. ", { b: true }],
-  ["That is the site-set confound in §3.5; the common-site rescoring will settle whether any of it is real."],
+  ["That is the marker-set confound in §3.4, which the common-site rescoring does not fix."],
 ]));
 
-children.push(h2("3.4 The published null result was coverage, not absence"));
+children.push(h2("3.3 Why the published benchmark did not see this"));
 children.push(bullet([["Honorato-Mauer et al. report all nine of their reference-panel comparisons as " +
   "non-significant and conclude that panel choice affects runtime but not accuracy. Those tests use " +
   "chromosome 1."]]));
@@ -263,24 +253,30 @@ children.push(bullet([["For Indigenous American ancestry, Peruvians + East Asian
 
 children.push(new Paragraph({ children: [new PageBreak()] }));
 
-children.push(h2("3.5 Caller and marker density"));
+children.push(h2("3.4 Caller and marker density"));
 children.push(bullet([["RFMix has the higher Indigenous American F1 in all 22 cohort × density × panel " +
   "comparisons (+0.0012 to +0.0612) and the higher balanced accuracy in all 22. FLARE is much the more " +
   "panel-sensitive of the two."]]));
 children.push(bullet([["Thinning to array density costs RFMix about 1 percentage point of Indigenous " +
   "American F1 and FLARE 2 to 3."]]));
 children.push(bullet([
-  ["Caveat, and it is material. ", { b: true }],
-  ["The two callers are not scored on the same sites. FLARE's min-mac = 50 drops reference markers below a " +
-   "minor-allele count of 50, so FLARE is scored on 15–23% of RFMix's whole-genome calls, and on more sites " +
-   "as the panel grows (212.1M with HGDP, 326.6M with Peruvians + East Asians, against RFMix's constant " +
-   "1,402,127,100). FLARE's panel comparison is therefore confounded and the caller margins are directional " +
-   "only. A common-site rescoring is complete and will be folded in."],
+  ["The two callers are not scored on the same markers, so we rescored them on the ones they share. ", { b: true }],
+  ["FLARE's min-mac = 50 drops reference markers below a minor-allele count of 50, so it sees 15\u201323% of " +
+   "RFMix's whole-genome calls. Cutting RFMix down to FLARE's markers and rescoring both changes nothing: " +
+   "RFMix is ahead in 22 of 22 on the shared markers too, and no margin moves by more than 0.0004. The " +
+   "caller result is not an artefact of the marker sets."],
+]));
+children.push(bullet([
+  ["FLARE's panel comparison is still confounded, and that rescoring does not fix it. ", { b: true }],
+  ["FLARE's own marker set grows with the panel \u2014 212.1M calls with HGDP, 326.6M with Peruvians + East " +
+   "Asians \u2014 so comparing FLARE across panels compares it on different questions. Fixing that needs a " +
+   "second intersection, taken across panels within a caller, which has not been run. The RFMix panel " +
+   "results are unaffected: RFMix uses an identical marker set for every panel."],
 ]));
 children.push(bullet([["One thing favours FLARE and makes the direction safer: it was given the genetic map " +
   "the simulation drew its breakpoints from and RFMix a different one, and RFMix still wins every cell."]]));
 
-children.push(h2("3.6 Metric choice changes which ancestry looks worst"));
+children.push(h2("3.5 Which ancestry looks worst depends on the metric"));
 children.push(...img("slides/figures/fig_ancestry_by_cohort.png", 297,
   "Figure 2. Balanced accuracy against F1 per ancestry, RFMix at whole-genome density on the homogeneous " +
   "panel. The gap between the two bars is the prevalence effect."));
@@ -304,41 +300,6 @@ children.push(bullet([
   ["A single concordance or F1 figure makes the rarest ancestry look like a caller failure when the caller " +
    "is behaving identically. Report recall and precision separately, or a prevalence-free summary, and " +
    "never compare one F1 across cohorts with different ancestry proportions."],
-]));
-
-children.push(new Paragraph({ children: [new PageBreak()] }));
-
-children.push(h2("3.7 How the panel is built can manufacture a panel effect"));
-children.push(...img("slides/figures/fig_aug_vs_rerun.png", 270,
-  "Figure 3. The August 2026 pilot against this rerun, per panel. Both runs gave the Brazilian-like cohort " +
-  "the same model and donors, so only its levels are comparable; for the Mexican-like cohort compare the " +
-  "shape across panels, not the height."));
-children.push(bullet([["The August pilot found that adding Mexican Biobank genomes to the Brazilian-like " +
-  "cohort's reference ", {}], ["cost", { b: true }],
-  [" accuracy: −0.0049, −0.0136 and −0.0059 in balanced accuracy. After the panel was rebuilt the same " +
-   "additions gain +0.0009 to +0.0011. The Mexican-like ranking never moved."]]));
-children.push(bullet([["Every panel effect also shrank — the spread across the six Brazilian-like panels " +
-  "fell from 1.41 percentage points to 0.38. Most of what looked like a panel effect was a data-processing " +
-  "effect."]]));
-children.push(bullet([
-  ["The cause, measured. ", { b: true }],
-  ["The old Mexican Biobank liftover ran bcftools +fixref -m flip -d, which drops A/T and C/G SNPs — the " +
-   "array recipe applied to forward-strand whole-genome calls. On chromosome 22 that discards 22,927 " +
-   "palindromic records, 22,860 of them (99.7%) carrying a non-reference Mexican Biobank genotype: 16.2% of " +
-   "the chromosome's records, silently filled as homozygous reference because the cohort had no record there."],
-]));
-children.push(bullet([
-  ["Why the sign flipped for one cohort only. ", { b: true }],
-  ["A distorted reference haplotype hurts only when the target does not share the distortion. The " +
-   "Mexican-like cohort's donors are Mexican Biobank genomes from the same prepared panel, so the error " +
-   "cancelled; the Brazilian-like cohort's donors are HGDP, so it did not."],
-]));
-children.push(bullet([
-  ["The rebuilt panel is clean, and the sites are kept. ", { b: true }],
-  ["Keeping them has its own failure mode — a misread strand becomes a mirrored allele frequency rather " +
-   "than a missing record. On chromosome 22, Mexican Biobank allele frequencies against the other 395 " +
-   "Indigenous American genomes correlate 0.9162 across 9,212 palindromic sites and 0.9170 across 55,641 " +
-   "others. Indistinguishable. Dropping them would discard one informative site in six."],
 ]));
 
 // ----------------------------------------------------------- discussion
@@ -434,8 +395,9 @@ children.push(bullet([
    "tracks swapped — after which fraction reads down the columns and donor composition across the rows."],
 ]));
 children.push(bullet([
-  ["A common-site RFMix against FLARE comparison is complete and will be folded into §3.5. ", { b: true }],
-  ["Until then, do not quote the caller margins."],
+  ["A FLARE-across-panels comparison on a fixed marker set has not been run. ", { b: true }],
+  ["The caller comparison is settled (§3.4), but FLARE's own marker set still grows with the panel, so " +
+   "§3.2's FLARE row stays provisional. It needs an intersection taken across panels within a caller."],
 ]));
 children.push(bullet([
   ["Confusion matrices are running, ", { b: true }],
@@ -455,21 +417,53 @@ children.push(bullet([
 
 // --------------------------------------------------------- supplementary
 children.push(h1("6. Supplementary material"));
-children.push(bullet([["Table S1 — Indigenous American accuracy by reference panel, both callers, both " +
-  "densities, five metrics (publication_table_panel)."]]));
-children.push(bullet([["Table S2 — accuracy by ancestry, both callers, both densities " +
-  "(publication_table_ancestry)."]]));
-children.push(bullet([["Table S3 — TPR in the published convention with intervals, beside the published " +
-  "ranges (publication_table_tpr)."]]));
-children.push(bullet([["Table S4 — every panel comparison on the published unit, and the improvement " +
-  "subset (honorato_mauer_panel_tests, honorato_mauer_improvement)."]]));
-children.push(bullet([["Figure S1 — Figure 1 with F1 in place of balanced accuracy, showing the ranking is " +
-  "not metric-dependent (fig_panel_f1)."]]));
+children.push(p("The complete results, with every metric for every arm, are in the first two tables. The main " +
+  "text reports balanced accuracy because it is the one summary that does not move with how much of the " +
+  "genome an ancestry is; recall, precision and F1 for every cell are here."));
+children.push(bullet([
+  ["Table S1 \u2014 Indigenous American accuracy by reference panel. ", { b: true }],
+  ["Six panels \u00d7 two callers \u00d7 two densities \u00d7 two cohorts, with recall, precision, F1, balanced accuracy " +
+   "and one-vs-rest per-site accuracy; best panel per arm in bold. (publication_table_panel)"]]));
+children.push(bullet([
+  ["Table S2 \u2014 accuracy by ancestry. ", { b: true }],
+  ["The same five metrics for all three ancestries in every arm, on the homogeneous panel. " +
+   "(publication_table_ancestry)"]]));
+children.push(bullet([
+  ["Table S3 \u2014 accuracy in the previously reported convention. ", { b: true }],
+  ["TPR per haplotype with intervals, beside the ranges published by Honorato-Mauer et al. 2025. Included " +
+   "to show the pipeline is calibrated against the existing benchmark: our baseline values match their " +
+   "Table 1 within 0.007 on all six, standard deviations included. (publication_table_tpr)"]]));
+children.push(bullet([
+  ["Table S4 \u2014 every panel comparison on that convention, ", { b: true }],
+  ["and the improvement subset summarised in \u00a73.2. (honorato_mauer_panel_tests, honorato_mauer_improvement)"]]));
+children.push(bullet([
+  ["Table S5 \u2014 full per-arm metrics with bootstrap intervals, ", { b: true }],
+  ["including the per-chromosome breakdown. (publication_table_full, publication_table_overall, " +
+   "accuracy_per_chr)"]]));
+children.push(bullet([
+  ["Figure S1 \u2014 panel ranking by F1, ", { b: true }],
+  ["showing the ranking in Figure 1 does not depend on the summary metric. (fig_panel_f1)"]]));
+children.push(bullet([
+  ["Figure S2 and note \u2014 the August 2026 pilot against this rerun. ", { b: true }],
+  ["The pilot reached the opposite conclusion for the Brazilian-like cohort, because the Mexican Biobank " +
+   "liftover then used a recipe that discards A/T and C/G variants: on chromosome 22 that removed 22,927 " +
+   "records, 22,860 of them carrying a non-reference Mexican Biobank genotype, which the merge then filled " +
+   "as homozygous reference. The rebuilt panel keeps those sites and an allele-frequency check confirms " +
+   "they behave like any others (correlation 0.9162 against 0.9170). Kept as a methods note because it is " +
+   "a worked example of an upstream choice producing a plausible but artefactual panel effect. " +
+   "(fig_aug_vs_rerun, archive_aug2026/)"]]));
 children.push(p("", { after: 120 }));
+children.push(rich([
+  ["Checking any number in this report. ", { b: true }],
+  ["python3 scripts/verify-report-numbers.py recomputes 43 of the figures below from the raw per-haplotype " +
+   "counts in results/accuracy_long/ \u2014 not from the tables that produced them \u2014 and prints the claim, the " +
+   "source file and PASS or FAIL for each. All 43 pass. results/README.md says which file answers which " +
+   "kind of question."],
+], { after: 120 }));
 children.push(p(
   "All tables, figures and the code that produces them are on branch claude/setup-shapeit5-conda-xlcdl: " +
   "results/tables/ for the data, slides/ for the figures, and slides/figure_captions.md for the full " +
-  "captions and caveats. The pre-rerun tables are archived in results/archive_aug2026/."));
+  "captions and caveats."));
 
 // ------------------------------------------------------------- document
 const doc = new Document({
