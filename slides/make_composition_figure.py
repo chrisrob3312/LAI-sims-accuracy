@@ -326,6 +326,17 @@ def _tint(hexcolour, frac):
 COHORTS = ["Brazilian-like", "Mexican-like"]
 DENS = [("WGS", "whole-genome sequence"), ("GSA_chip", "GSA array")]
 
+# Cells that cannot exist, as opposed to cells not yet run. The 50 Mexican
+# Biobank genomes are split 25 into the reference and 25 held out as donors,
+# with no overlap. The +50 MXB panel puts all 50 in the reference, so for the
+# Mexican-like cohort -- whose donors ARE those held-out MXB genomes -- every
+# one of its 25 MXB donors would sit inside the panel being tested. The
+# Brazilian-like cohort is unaffected: its donors are HGDP only, and its
+# overlap with that panel is zero. Labelling this "not run" would imply a
+# result still to come; there cannot be one.
+IMPOSSIBLE = {("Mexican-like", "NAT_HGDPMXB_FULL"):
+              "n/a—donor leak"}
+
 
 def _xrange(d, panels):
     """x limits wide enough for the bars, their intervals and their stars."""
@@ -375,10 +386,13 @@ def _draw_block(axC, axes, d, comp, panels, show_x, star_everywhere=True):
                     continue
                 got = d.get((coh, dkey, panel))
                 if got is None:
-                    # label the absence once per row, not once per density
+                    # label the absence once per row, not once per density,
+                    # and say whether it is missing or impossible
                     if k == missing[0]:
-                        ax.text(pad, yi, "not run", va="center", ha="left",
-                                fontsize=8, style="italic", color="#97A0A8")
+                        ax.text(pad, yi,
+                                IMPOSSIBLE.get((coh, panel), "not run"),
+                                va="center", ha="left", fontsize=8,
+                                style="italic", color="#97A0A8")
                     continue
                 val, lo, hi, stars = got
                 ax.barh(yy, 100 * val, height=bh * 0.84, zorder=2,

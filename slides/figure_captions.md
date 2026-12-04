@@ -93,8 +93,14 @@ Two caveats belong here rather than in the plot. The homogeneous panel differs
 from the Peruvian panel on two axes at once — breadth (19 vs 1 population) and
 ancestry homogeneity (Q ≥ 0.95 filtered vs unfiltered) — so that contrast
 bounds their combined effect, not breadth alone; HGDP vs PEL is the less
-confounded comparison and points the same way. The Mexican-like +50 MXB arm
-has not been run and is marked *not run* rather than drawn as zero. Nine East
+confounded comparison and points the same way. The Mexican-like +50 MXB cell
+is marked *n/a — donor leak* rather than drawn as zero, and it is impossible
+rather than pending: the 50 Mexican Biobank genomes are split 25 into the
+reference and 25 held out as simulation donors, with no overlap, and the
++50 MXB panel puts all 50 in the reference. For the Mexican-like cohort,
+whose Indigenous American donors are those held-out genomes, all 25 would sit
+inside the panel under test. The Brazilian-like cohort is unaffected — its
+donors are HGDP only, and its overlap with that panel is zero. Nine East
 Asian identifiers in the PEL + EAS list resolve to no named population; they
 are counted in *n* and in the East Asian block. Composition counts come from
 `reference_ids/`, tabulated in `results/tables/panel_composition.tsv`; the
