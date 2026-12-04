@@ -340,24 +340,18 @@ def _draw_block(axC, axes, d, comp, panels, show_x, star_everywhere=True):
     """One horizontal block: composition, then one subplot per cohort."""
     ys = list(range(len(panels)))[::-1]
 
+    # One bar per panel. An earlier version carried a second, thinner strip
+    # below each bar giving the archive that sequenced the genomes. It was a
+    # third encoding on a panel that already has two, and it is reference
+    # material rather than part of the claim, so it now lives in the text and
+    # in results/tables/panel_samples.tsv, by sample identifier.
     for yi, panel in zip(ys, panels):
         tot = comp[panel]["n"]
         left = 0.0
         for s in comp[panel]["segments"]:
             w = 100.0 * s["n"] / tot
-            axC.barh(yi + 0.10, w, left=left, height=0.50, color=s["colour"],
+            axC.barh(yi, w, left=left, height=0.6, color=s["colour"],
                      edgecolor="white", linewidth=0.9)
-            left += w
-        # provenance strip: which archive actually supplied the genomes
-        left = 0.0
-        for dname in DATASETS:
-            c = comp[panel]["datasets"].get(dname, 0)
-            if not c:
-                continue
-            w = 100.0 * c / tot
-            axC.barh(yi - 0.26, w, left=left, height=0.14,
-                     color=DATASET_COLOUR[dname], edgecolor="white",
-                     linewidth=0.7)
             left += w
     axC.set_xlim(0, 100)
     axC.set_yticks(ys)
@@ -366,7 +360,7 @@ def _draw_block(axC, axes, d, comp, panels, show_x, star_everywhere=True):
          f"pop{'' if comp[p]['n_pops'] == 1 else 's'}"
          f"\n{comp[p]['n_regions']} region"
          f"{'' if comp[p]['n_regions'] == 1 else 's'}" for p in panels],
-        fontsize=9, color=NAVY, linespacing=1.45)
+        fontsize=9, color=NAVY, linespacing=1.5)
 
     x_lo, x_hi, pad = _xrange(d, panels)
     bh = 0.62 / len(DENS)
@@ -420,11 +414,11 @@ def _draw_block(axC, axes, d, comp, panels, show_x, star_everywhere=True):
 
 def build(comp, ours, theirs, outstem):
     d = deltas()
-    fig = plt.figure(figsize=(15.0, 11.6))
+    fig = plt.figure(figsize=(15.0, 10.6))
     gs = fig.add_gridspec(
         2, 3, height_ratios=[len(ours), len(theirs)],
         width_ratios=[1.12, 1.0, 1.0], hspace=0.30, wspace=0.075,
-        left=0.175, right=0.975, top=0.825, bottom=0.215)
+        left=0.185, right=0.975, top=0.815, bottom=0.175)
     top = [fig.add_subplot(gs[0, j]) for j in range(3)]
     bot = [fig.add_subplot(gs[1, j]) for j in range(3)]
 
@@ -443,10 +437,10 @@ def build(comp, ours, theirs, outstem):
                      color=NAVY, fontweight="bold", pad=24)
 
     # block headings
-    top[0].text(-0.40, 0.5, "OUR PANELS", transform=top[0].transAxes,
+    top[0].text(-0.46, 0.5, "OUR PANELS", transform=top[0].transAxes,
                 rotation=90, va="center", ha="center", fontsize=9,
                 color=NAVY, fontweight="bold")
-    bot[0].text(-0.40, 0.5, "LARGER, SINGLE-\nPOPULATION PANELS",
+    bot[0].text(-0.46, 0.5, "LARGER, SINGLE-\nPOPULATION PANELS",
                 transform=bot[0].transAxes, rotation=90, va="center",
                 ha="center", fontsize=9, color="#7C868F", linespacing=1.3)
 
@@ -477,16 +471,10 @@ def build(comp, ours, theirs, outstem):
     present_regions = [r for r in REGION_COLOUR
                        if any(s["region"] == r for p in comp.values()
                               for s in p["segments"])]
-    present_ds = [d for d in DATASETS
-                  if any(p["datasets"].get(d) for p in comp.values())]
 
     _leg([Patch(facecolor=REGION_COLOUR[r], edgecolor="white", label=r)
-          for r in present_regions], 0.30, 0.072, 3,
+          for r in present_regions], 0.30, 0.012, 3,
          "region of origin — shades separate populations within a region")
-    _leg([Patch(facecolor=DATASET_COLOUR[d], edgecolor="white",
-                label=d) for d in present_ds], 0.30, 0.012,
-         len(present_ds),
-         "lower strip: archive that sequenced the genomes")
     _leg([Patch(facecolor=_tint(COHORT_COLOUR[c], 0.0 if k == 0 else 0.5),
                 edgecolor="none", label=f"{c}, {lab}")
           for c in COHORTS for k, (_, lab) in enumerate(DENS)],
@@ -527,6 +515,27 @@ def write_table(comp, order):
                         "; ".join(f"{s['pop']} {s['n']}"
                                   for s in c["segments"])])
     print(f"  wrote {path.relative_to(REPO)}")
+
+    path = OUT_T / "panel_samples.tsv"
+    pop, regions, ds = population_map(), region_map(), dataset_map()
+    members = {}
+    for panel, files in PANEL_LISTS.items():
+        for fn in files:
+            for ln in open(REFS / fn):
+                sid = ln.strip()
+                if sid:
+                    members.setdefault(sid, set()).add(panel)
+    with open(path, "w", newline="") as fh:
+        w = csv.writer(fh, delimiter="\t")
+        w.writerow(["sample_id", "archive", "population", "region"]
+                   + [SHORT[p] for p in order])
+        for sid in sorted(members):
+            p = pop.get(sid, "unlabelled")
+            reg = regions.get(p, (EAS_REGION if p in EAS_POPS
+                                  else "Unassigned", 9))[0]
+            w.writerow([sid, dataset_of(sid, ds), p, reg]
+                       + ["yes" if q in members[sid] else "" for q in order])
+    print(f"  wrote {path.relative_to(REPO)} ({len(members)} samples)")
 
     path = OUT_T / "panel_composition_populations.tsv"
     with open(path, "w", newline="") as fh:

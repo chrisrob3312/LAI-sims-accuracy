@@ -27,9 +27,8 @@ population's geographic region**, ordered north to south, with shades
 separating the populations inside a region — so HGDP Maya, MXB Maya and MXB
 Tzotzil sit together in one hue rather than being split by which project
 sequenced them. East Asia is grey, the one block that is not the ancestry
-being inferred. The **thin strip beneath each bar** gives the archive the
-genomes came from (HGDP, SGDP, MXB, 1000 Genomes). Row labels give total size
-*n*, population count and region count.
+being inferred. Row labels give total size *n*, population count and region
+count.
 
 Regions come from `reference_ids/population_regions.tsv`, which records every
 assignment and flags the judgement calls. They are **geographic and linguistic
@@ -40,13 +39,20 @@ community samples, and PEL is used unfiltered in the PEL-only and PEL + EAS
 panels but Q ≥ 0.95 filtered in the homogeneity panel, so the same label means
 different things in different rows.
 
-The archive strip answers what the earlier version hid. SGDP supplies most of
-the homogeneity panel's Oaxacan diversity — Mixe (3), Zapotec (2), Mixtec (1)
-— and all of its Quechua (3) and Chane (1); and four SGDP genomes
-(`LP6005441-DNA_*`, Simons sequencing of Pima, Colombian, Karitiana and Surui
-individuals) sit in even the HGDP-only panel, so no panel here is
-single-archive. Per-population counts with region and archive are in
-`results/tables/panel_composition_populations.tsv`.
+**Which archive supplied which genomes** is reference material rather than
+part of the claim, so it is text and supplement rather than a second strip on
+the figure. Across all six panels, 685 distinct samples: 594 from 1000
+Genomes, 50 from the Mexican Biobank, 27 from HGDP and 14 from SGDP. The SGDP
+contribution is easy to miss and worth stating — it supplies most of the
+homogeneity panel's Oaxacan diversity (Mixe ×3, Zapotec ×2, Mixtec ×1) and all
+of its Quechua (×3) and Chane (×1); and four SGDP genomes
+(`LP6005441-DNA_B04`, `_B12`, `_F10`, `_H06` — Simons sequencing of Colombian,
+Surui, Pima and Karitiana individuals) are in every HGDP-derived panel
+including the HGDP-only baseline, so no panel here is single-archive.
+`results/tables/panel_samples.tsv` lists all 685 sample identifiers with
+archive, population, region and panel membership;
+`panel_composition_populations.tsv` is the same thing aggregated per
+population.
 
 **Centre and right columns.** Change in Indigenous American true-positive rate
 against the HGDP panel, one subplot per simulated cohort, two bars per row for
