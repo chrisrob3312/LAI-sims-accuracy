@@ -36,7 +36,7 @@ groupings, not measured genetic affinity** — no clustering was run to produce
 them, and two entries deserve care: PEL and MXL are 1000 Genomes *cohort*
 samples (Peruvians in Lima, Mexican-ancestry individuals in Los Angeles), not
 community samples, and PEL is used unfiltered in the PEL-only and PEL + EAS
-panels but Q ≥ 0.95 filtered in the homogeneity panel, so the same label means
+panels but Q ≥ 0.94 filtered in the homogeneity panel, so the same label means
 different things in different rows.
 
 **Which archive supplied which genomes** is reference material rather than
@@ -85,13 +85,13 @@ What the rows show:
   PEL + EAS is 19× the size and the worst panel tested (−0.52 pp WGS,
   −1.68 pp array).
 - **Size held, composition varied.** PEL only (86 samples, 1 population) and
-  the homogeneous panel (88 samples, 19 populations) are effectively the same
+  the homogeneous panel (88 samples, 18 populations) are effectively the same
   size: +0.45 and +0.69 pp for the Brazilian-like cohort on WGS and array,
   +0.26 and +0.34 pp for the Mexican-like cohort, all four p.adj ≤ 8.7e-09.
 
 Two caveats belong here rather than in the plot. The homogeneous panel differs
-from the Peruvian panel on two axes at once — breadth (19 vs 1 population) and
-ancestry homogeneity (Q ≥ 0.95 filtered vs unfiltered) — so that contrast
+from the Peruvian panel on two axes at once — breadth (18 vs 1 population) and
+ancestry homogeneity (Q ≥ 0.94 filtered vs unfiltered) — so that contrast
 bounds their combined effect, not breadth alone; HGDP vs PEL is the less
 confounded comparison and points the same way. The Mexican-like +50 MXB cell
 is marked *n/a — donor leak* rather than drawn as zero, and it is impossible
