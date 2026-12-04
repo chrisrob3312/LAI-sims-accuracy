@@ -22,15 +22,51 @@ def read_tsv(path):
     with open(path) as f:
         return list(csv.DictReader(f, delimiter="\t"))
 
-wgs  = read_tsv(REPO / "results/accuracy_pilot/accuracy_summary.tsv")
-chip = read_tsv(REPO / "results/accuracy_pilot_chip_gsa/accuracy_summary.tsv")
+# EIGHT TABLE SETS SINCE THE 3-WAY RERUN (3 Dec).
+#
+# Until the rerun, one accuracy_pilot/ held both cohorts (as the `track`
+# column) and there was no FLARE, so two directories were the whole story.
+# Now each cohort is scored on its own -- Brasa runs the NAT track, MexLike
+# the NATMXB track, each with its own GEN -- and each is scored for RFMix and
+# for FLARE, at WGS and chip density: 2 x 2 x 2 directories.
+#
+# A missing set is skipped rather than fatal, so this runs while a cohort or
+# a method is still finishing.
+SETS = [
+    # method, density, cohort label, results directory
+    ("RFMix", "WGS",      "Brazilian-like", "accuracy_pilot"),
+    ("RFMix", "GSA_chip", "Brazilian-like", "accuracy_pilot_chip_gsa"),
+    ("FLARE", "WGS",      "Brazilian-like", "accuracy_pilot_flare"),
+    ("FLARE", "GSA_chip", "Brazilian-like", "accuracy_pilot_flare_chip_gsa"),
+    ("RFMix", "WGS",      "Mexican-like",   "accuracy_pilot_MexLike"),
+    ("RFMix", "GSA_chip", "Mexican-like",   "accuracy_pilot_chip_gsa_MexLike"),
+    ("FLARE", "WGS",      "Mexican-like",   "accuracy_pilot_flare_MexLike"),
+    ("FLARE", "GSA_chip", "Mexican-like",   "accuracy_pilot_flare_chip_gsa_MexLike"),
+]
+def read_set(d, fn="accuracy_summary.tsv"):
+    p = REPO / "results" / d / fn
+    return read_tsv(p) if p.exists() else []
+
+ALL = []          # (method, density, cohort, row) for every scored combo
+for _m, _d, _c, _dir in SETS:
+    rows = read_set(_dir)
+    if not rows:
+        print(f"note: no {_dir}/accuracy_summary.tsv yet -- skipped")
+        continue
+    for _r in rows:
+        ALL.append((_m, _d, _c, _r))
+
+# The deck's table is RFMix, the method the pilot and the committee deck have
+# always shown; FLARE goes in the TSVs beside it.
+wgs  = [r for m, d, c, r in ALL if m == "RFMix" and d == "WGS"]
+chip = [r for m, d, c, r in ALL if m == "RFMix" and d == "GSA_chip"]
 
 # ---------------------------------------------------------------- panel ordering + friendly labels
 PANEL_ORDER = [
     ("NAT_HGDP",         "HGDP + 1KG"),
     ("NAT_HGDPMXB",      "+ 25 MXB"),
     ("NAT_HGDPMXB_FULL", "+ 50 MXB"),
-    ("NAT_HOMOG",        "Homog. Q≥0.93"),
+    ("NAT_HOMOG",        "Homog. Q≥0.94"),
     ("NAT_PEL",          "+ PEL (Peru)"),
     ("NAT_PEL_EAS",      "+ PEL + EAS"),
 ]
@@ -39,30 +75,104 @@ ANC_LABEL   = {"AFR": "African", "NAT": "Amerindigenous", "EUR": "European"}
 
 # ---------------------------------------------------------------- full TSV (long tidy)
 def write_full():
-    fieldnames = ["density", "cohort", "panel_key", "panel_label",
+    fieldnames = ["method", "density", "cohort", "panel_key", "panel_label",
                   "ancestry", "n_haps", "n_sites",
                   "tp", "fp", "fn",
-                  "recall", "precision", "f1"]
+                  "recall", "recall_lo", "recall_hi", "precision", "f1"]
     with open(OUT_T / "publication_table_full.tsv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fieldnames, delimiter="\t")
         w.writeheader()
-        for density, rows in [("WGS", wgs), ("GSA_chip", chip)]:
-            for r in rows:
-                panel_lbl = dict(PANEL_ORDER).get(r["panel"], r["panel"])
+        for method, density, cohort, r in ALL:
+            panel_lbl = dict(PANEL_ORDER).get(r["panel"], r["panel"])
+            w.writerow(dict(
+                method=method,
+                density=density,
+                # The cohort is the SET's, not the track column's: each cohort
+                # is scored on its own now, so every row of a set is that
+                # cohort (its track is NAT for Brasa, NATMXB for MexLike).
+                cohort=cohort,
+                panel_key=r["panel"],
+                panel_label=panel_lbl,
+                ancestry=ANC_LABEL.get(r["ancestry"], r["ancestry"]),
+                n_haps=r["n_haps_chr"],
+                n_sites=r["total_sites"],
+                tp=r["tp"], fp=r["fp"], fn=r["fn"],
+                recall=f"{float(r['weighted_recall']):.4f}",
+                # the block-bootstrap 95% interval on the pooled recall
+                recall_lo=f"{float(r['recall_lo']):.4f}" if r.get("recall_lo") else "",
+                recall_hi=f"{float(r['recall_hi']):.4f}" if r.get("recall_hi") else "",
+                precision=f"{float(r['weighted_precision']):.4f}",
+                f1=f"{float(r['weighted_f1']):.4f}",
+            ))
+    print(f"wrote {OUT_T / 'publication_table_full.tsv'} ({len(ALL)} rows)")
+
+# -------------------------------------------------- method comparison (NAT only)
+def write_method_tsv():
+    """RFMix against FLARE on the Indigenous American track, the comparison the
+    rerun added. One row per (cohort, density, panel)."""
+    idx = {(m, d, c, r["panel"]): r for m, d, c, r in ALL if r["ancestry"] == "NAT"}
+    fieldnames = ["cohort", "density", "panel_key", "panel_label",
+                  "RFMix_recall", "RFMix_f1", "FLARE_recall", "FLARE_f1",
+                  "f1_difference_RFMix_minus_FLARE"]
+    with open(OUT_T / "publication_table_method.tsv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=fieldnames, delimiter="\t")
+        w.writeheader()
+        n = 0
+        for cohort in ("Brazilian-like", "Mexican-like"):
+            for density in ("WGS", "GSA_chip"):
+                for panel_key, panel_lbl in PANEL_ORDER:
+                    a = idx.get(("RFMix", density, cohort, panel_key))
+                    b = idx.get(("FLARE", density, cohort, panel_key))
+                    if a is None and b is None:
+                        continue
+                    row = dict(cohort=cohort, density=density,
+                               panel_key=panel_key, panel_label=panel_lbl,
+                               RFMix_recall="", RFMix_f1="",
+                               FLARE_recall="", FLARE_f1="",
+                               f1_difference_RFMix_minus_FLARE="")
+                    if a is not None:
+                        row["RFMix_recall"] = f"{float(a['weighted_recall']):.4f}"
+                        row["RFMix_f1"] = f"{float(a['weighted_f1']):.4f}"
+                    if b is not None:
+                        row["FLARE_recall"] = f"{float(b['weighted_recall']):.4f}"
+                        row["FLARE_f1"] = f"{float(b['weighted_f1']):.4f}"
+                    if a is not None and b is not None:
+                        row["f1_difference_RFMix_minus_FLARE"] = \
+                            f"{float(a['weighted_f1']) - float(b['weighted_f1']):+.4f}"
+                    w.writerow(row); n += 1
+    print(f"wrote {OUT_T / 'publication_table_method.tsv'} ({n} rows)")
+
+# -------------------------------------------------- panel vs baseline (Wilcoxon)
+def write_baseline_tsv():
+    """Each panel against NAT_HGDP, paired by (chromosome x haplotype) block:
+    the mean difference in per-block recall, with Bonferroni-corrected p."""
+    fieldnames = ["method", "density", "cohort", "panel_key", "panel_label",
+                  "ancestry", "n_blocks", "baseline_mean", "panel_mean",
+                  "difference", "wilcoxon_p", "bonferroni_p", "significance"]
+    with open(OUT_T / "publication_table_panel_vs_baseline.tsv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=fieldnames, delimiter="\t")
+        w.writeheader()
+        n = 0
+        for method, density, cohort, d in SETS_ITER():
+            for r in read_set(d, "panel_vs_baseline.tsv"):
                 w.writerow(dict(
-                    density=density,
-                    cohort=TRACK_LABEL.get(r["track"], r["track"]),
+                    method=method, density=density, cohort=cohort,
                     panel_key=r["panel"],
-                    panel_label=panel_lbl,
+                    panel_label=dict(PANEL_ORDER).get(r["panel"], r["panel"]),
                     ancestry=ANC_LABEL.get(r["ancestry"], r["ancestry"]),
-                    n_haps=r["n_haps_chr"],
-                    n_sites=r["total_sites"],
-                    tp=r["tp"], fp=r["fp"], fn=r["fn"],
-                    recall=f"{float(r['weighted_recall']):.4f}",
-                    precision=f"{float(r['weighted_precision']):.4f}",
-                    f1=f"{float(r['weighted_f1']):.4f}",
-                ))
-    print(f"wrote {OUT_T / 'publication_table_full.tsv'}")
+                    n_blocks=r.get("n", ""),
+                    baseline_mean=r.get("base_mean", ""),
+                    panel_mean=r.get("alt_mean", ""),
+                    difference=r.get("delta", ""),
+                    wilcoxon_p=r.get("wilcox_p", ""),
+                    bonferroni_p=r.get("bonferroni_p", ""),
+                    significance=r.get("signif", ""),
+                )); n += 1
+    print(f"wrote {OUT_T / 'publication_table_panel_vs_baseline.tsv'} ({n} rows)")
+
+def SETS_ITER():
+    for m, d, c, dd in SETS:
+        yield m, d, c, dd
 
 # ---------------------------------------------------------------- AMR-focused compact TSV
 def build_amr_rows():
@@ -315,6 +425,8 @@ def _fmt(v):
 
 if __name__ == "__main__":
     write_full()
-    amr = build_amr_rows()
+    write_method_tsv()
+    write_baseline_tsv()
+    amr = build_amr_rows()          # RFMix, both cohorts, both densities
     write_amr_tsv(amr)
     render_amr_png(amr)
