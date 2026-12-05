@@ -1,7 +1,7 @@
-panel	label	n_samples	n_indigenous_american	n_east_asian	n_populations	n_regions	effective_n_populations	n_unlabelled	by_dataset	composition
-NAT_HGDP	HGDP	31	31	0	5	4	4.53	0	HGDP 27; SGDP 4	Pima 7; Maya 11; Colombian 3; Karitiana 6; Surui 4
-NAT_HGDPMXB	+25 MXB	56	56	0	12	6	9.79	0	HGDP 27; MXB 25; SGDP 4	Pima 7; MXB:Huichol 1; MXB:Tarahumara 1; MXB:Nahua 9; MXB:Totonac 3; MXB:Zapotec/Mazatec 5; Maya 11; MXB:Maya 4; MXB:Tzotzil 2; Colombian 3; Karitiana 6; Surui 4
-NAT_HGDPMXB_FULL	+50 MXB	81	81	0	12	6	10.02	0	MXB 50; HGDP 27; SGDP 4	Pima 7; MXB:Tarahumara 3; MXB:Huichol 2; MXB:Nahua 18; MXB:Totonac 6; MXB:Zapotec/Mazatec 10; Maya 11; MXB:Maya 7; MXB:Tzotzil 4; Colombian 3; Karitiana 6; Surui 4
-NAT_PEL	PEL only	86	86	0	1	1	1.00	0	1KG 86	PEL 86
-NAT_HOMOG	Homogeneous	88	88	0	19	7	13.12	0	1KG 26; MXB 25; HGDP 23; SGDP 14	Pima 7; MXB:Huichol 1; MXB:Tarahumara 1; MXB:Nahua 9; MXL 4; MXB:Totonac 3; MXB:Zapotec/Mazatec 5; Mixe 3; Zapotec 2; Mixtec 1; Maya 8; MXB:Maya 4; MXB:Tzotzil 2; Colombian 2; PEL 22; Quechua 3; Karitiana 6; Surui 4; Chane 1
-NAT_PEL_EAS	PEL+EAS	587	86	501	1	1	1.00	9	1KG 587	PEL 86; CHB 102; JPT 102; KHV 101; CHS 99; CDX 88; unlabelled 9
+panel	label	n_samples	n_indigenous_american	n_east_asian	n_populations	n_population_labels	n_regions	effective_n_populations	n_unlabelled	by_dataset	composition
+NAT_HGDP	HGDP	31	31	0	5	5	4	4.53	0	HGDP 27; SGDP 4	Pima 7; Maya 11; Colombian 3; Karitiana 6; Surui 4
+NAT_HGDPMXB	+25 MXB	56	56	0	11	12	6	9.79	0	HGDP 27; MXB 25; SGDP 4	Pima 7; MXB:Huichol 1; MXB:Tarahumara 1; MXB:Nahua 9; MXB:Totonac 3; MXB:Zapotec/Mazatec 5; Maya 11; MXB:Maya 4; MXB:Tzotzil 2; Colombian 3; Karitiana 6; Surui 4
+NAT_HGDPMXB_FULL	+50 MXB	81	81	0	11	12	6	10.02	0	MXB 50; HGDP 27; SGDP 4	Pima 7; MXB:Tarahumara 3; MXB:Huichol 2; MXB:Nahua 18; MXB:Totonac 6; MXB:Zapotec/Mazatec 10; Maya 11; MXB:Maya 7; MXB:Tzotzil 4; Colombian 3; Karitiana 6; Surui 4
+NAT_PEL	PEL only	86	86	0	1	1	1	1.00	0	1KG 86	PEL 86
+NAT_HOMOG	Homogeneous	88	88	0	18	19	7	13.12	0	1KG 26; MXB 25; HGDP 23; SGDP 14	Pima 7; MXB:Huichol 1; MXB:Tarahumara 1; MXB:Nahua 9; MXL 4; MXB:Totonac 3; MXB:Zapotec/Mazatec 5; Mixe 3; Zapotec 2; Mixtec 1; Maya 8; MXB:Maya 4; MXB:Tzotzil 2; Colombian 2; PEL 22; Quechua 3; Karitiana 6; Surui 4; Chane 1
+NAT_PEL_EAS	PEL+EAS	587	86	501	1	1	1	1.00	9	1KG 587	PEL 86; CHB 102; JPT 102; KHV 101; CHS 99; CDX 88; unlabelled 9

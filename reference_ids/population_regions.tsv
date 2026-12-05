@@ -23,7 +23,7 @@ MXB:Tarahumara	Northern & western Mexico	1	Raramuri, Chihuahua
 MXB:Huichol	Northern & western Mexico	1	Wixarika, Jalisco-Nayarit; west-central, grouped with the northwest as Uto-Aztecan
 MXB:Nahua	Central Mexico	2
 MXB:Totonac	Central Mexico	2	Veracruz-Puebla, east-central
-MXL	Central Mexico	2	JUDGEMENT CALL: 1KG Mexican-ancestry cohort from Los Angeles, not a community sample. Placed here because the Indigenous component of Mexican-American samples is predominantly central-western. Appears only in the homogeneity-filtered panel, where every sample passed Q >= 0.95.
+MXL	Central Mexico	2	JUDGEMENT CALL: 1KG Mexican-ancestry cohort from Los Angeles, not a community sample. Placed here because the Indigenous component of Mexican-American samples is predominantly central-western. Appears only in the homogeneity-filtered panel, where every sample passed Q >= 0.94.
 MXB:Zapotec/Mazatec	Oaxaca (southern Mexico)	3
 Zapotec	Oaxaca (southern Mexico)	3
 Mixtec	Oaxaca (southern Mexico)	3
@@ -35,7 +35,7 @@ MXB:Tzotzil	Maya (southeastern Mexico)	4	Chiapas, Mayan language family
 Colombian	Northern South America	5	HGDP Colombian
 Piapoco	Northern South America	5	Arawakan, Colombia-Venezuela
 Quechua	Andes	6
-PEL	Andes	6	JUDGEMENT CALL: 1KG Peruvian cohort from Lima, not a community sample. Its Indigenous component is predominantly Andean. NOTE that PEL is used UNFILTERED in the PEL-only and PEL+EAS panels and Q >= 0.95 filtered in the homogeneity panel -- the same label means different things there.
+PEL	Andes	6	JUDGEMENT CALL: 1KG Peruvian cohort from Lima, not a community sample. Its Indigenous component is predominantly Andean. NOTE that PEL is used UNFILTERED in the PEL-only and PEL+EAS panels and Q >= 0.94 filtered in the homogeneity panel -- the same label means different things there.
 Karitiana	Lowland South America	7	Rondonia, Brazil; Amazonia
 Surui	Lowland South America	7	Rondonia, Brazil; Amazonia
 Chane	Lowland South America	7	Argentina-Bolivia, Gran Chaco rather than Amazonia

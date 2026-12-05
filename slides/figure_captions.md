@@ -36,7 +36,7 @@ groupings, not measured genetic affinity** — no clustering was run to produce
 them, and two entries deserve care: PEL and MXL are 1000 Genomes *cohort*
 samples (Peruvians in Lima, Mexican-ancestry individuals in Los Angeles), not
 community samples, and PEL is used unfiltered in the PEL-only and PEL + EAS
-panels but Q ≥ 0.95 filtered in the homogeneity panel, so the same label means
+panels but Q ≥ 0.94 filtered in the homogeneity panel, so the same label means
 different things in different rows.
 
 **Which archive supplied which genomes** is reference material rather than
@@ -85,16 +85,22 @@ What the rows show:
   PEL + EAS is 19× the size and the worst panel tested (−0.52 pp WGS,
   −1.68 pp array).
 - **Size held, composition varied.** PEL only (86 samples, 1 population) and
-  the homogeneous panel (88 samples, 19 populations) are effectively the same
+  the homogeneous panel (88 samples, 18 populations) are effectively the same
   size: +0.45 and +0.69 pp for the Brazilian-like cohort on WGS and array,
   +0.26 and +0.34 pp for the Mexican-like cohort, all four p.adj ≤ 8.7e-09.
 
 Two caveats belong here rather than in the plot. The homogeneous panel differs
-from the Peruvian panel on two axes at once — breadth (19 vs 1 population) and
-ancestry homogeneity (Q ≥ 0.95 filtered vs unfiltered) — so that contrast
+from the Peruvian panel on two axes at once — breadth (18 vs 1 population) and
+ancestry homogeneity (Q ≥ 0.94 filtered vs unfiltered) — so that contrast
 bounds their combined effect, not breadth alone; HGDP vs PEL is the less
-confounded comparison and points the same way. The Mexican-like +50 MXB arm
-has not been run and is marked *not run* rather than drawn as zero. Nine East
+confounded comparison and points the same way. The Mexican-like +50 MXB cell
+is marked *n/a — donor leak* rather than drawn as zero, and it is impossible
+rather than pending: the 50 Mexican Biobank genomes are split 25 into the
+reference and 25 held out as simulation donors, with no overlap, and the
++50 MXB panel puts all 50 in the reference. For the Mexican-like cohort,
+whose Indigenous American donors are those held-out genomes, all 25 would sit
+inside the panel under test. The Brazilian-like cohort is unaffected — its
+donors are HGDP only, and its overlap with that panel is zero. Nine East
 Asian identifiers in the PEL + EAS list resolve to no named population; they
 are counted in *n* and in the East Asian block. Composition counts come from
 `reference_ids/`, tabulated in `results/tables/panel_composition.tsv`; the
@@ -164,6 +170,57 @@ The practical point: in an admixed cohort with unbalanced ancestry proportions,
 report recall and precision separately, or a prevalence-free summary. A single
 concordance or F1 figure will make the rarest ancestry look like a caller
 failure when the caller is behaving identically.
+
+## Figure 4 — `fig_error_modes` (and `_flare`)
+
+**An Indigenous American miscall is a European call, whatever the panel.**
+
+Where true Indigenous American sites actually get called, counted from
+truth-by-call pairs over the 60 haplotypes and 22 autosomes. Facets are cohort
+(columns) by marker density (rows); bars are stacked by what the miscall was
+instead, and the number above each bar is the total miscall rate. A red *n*/22
+marks an arm scored on fewer than 22 chromosomes. `fig_error_modes` is RFMix,
+`_flare` is FLARE.
+
+The result is the same in **all 22 scored arms**: European miscalls outnumber
+African ones **6.0 to 8.4 to one**. And every panel effect, gain or loss, is
+almost entirely an Indigenous-American-to-European exchange with the African
+rate nearly flat — for the Brazilian-like cohort on whole-genome data the
+homogeneity panel's +0.22 pp over HGDP is −0.21 pp European and −0.02 pp
+African; for the Mexican-like cohort the +0.19 pp is −0.20 pp European and
++0.01 pp African. PEL + EAS does the same thing in reverse, and on the FLARE
+array arm it reaches 19.8 % European.
+
+This **corrects an earlier reading of ours.** Decomposing pooled counts, we
+had inferred that the Brazilian-like cohort's extra errors were absorbed
+almost entirely as African false positives (+1.58M) while European false
+positives fell. Counted directly, that is wrong: the exchange is with European
+in both cohorts. The pooled-count decomposition could not see it, because a
+false positive for one ancestry is a false negative for another and the pooled
+totals do not record which — exactly why the inference was labelled a lead
+rather than a result, and why this job was run to settle it. It settles it
+against us, and in agreement with Honorato-Mauer et al. 2025, who report
+miscalls most often calling European at true Indigenous American sites.
+
+Source: `results/tables/confusion/` (eight tables, one per cohort, caller and
+density), summarised to `results/tables/confusion_summary.tsv` by
+`slides/make_confusion_summary.py`.
+
+Coverage: the Brazilian-like tables are complete, 132 of 132 combinations. The
+Mexican-like tables omit the +50 MXB arm, which cannot exist (see Figure 1),
+and the whole-genome table is missing `NAT_PEL` chromosome 16, where a
+concurrently running simulation job rewrote the shared truth position file
+mid-read; the file is intact and that arm is 21 of 22 chromosomes. Re-running
+the Mexican-like job while nothing else writes to the simulation directory
+will close it.
+- **A common-site RFMix against FLARE comparison**, intersecting the two callers'
+  call sets before scoring. Until this exists, the caller comparison is
+  directional only.
+- **Runtime.** FLARE's 484 cells finished in far less wall time than RFMix's,
+  which is a real argument for FLARE that none of these figures captures. Pull
+  the per-task elapsed times out of `sacct` and add a panel.
+
+---
 
 ## Internal check (not for the paper) — `fig_aug_vs_rerun`
 
@@ -344,19 +401,17 @@ show what changing the panel buys.
 
 ## Still to make
 
-- **A confusion matrix for PEL + EAS against the baseline.** Decomposing the
-  extra errors from pooled counts: in the Brazilian-like cohort the 1.08M
-  additional missed Indigenous American sites are absorbed almost entirely as
-  African false positives (+1.58M) while European false positives fall; in the
-  Mexican-like cohort they split, the larger share going to European (+1.82M
-  against +1.24M). Honorato-Mauer et al. 2025, measuring it directly, report
-  that miscalls most often call European at true Indigenous American sites.
-  Our decomposition is indirect — pooled counts, not a confusion matrix — so it
-  is a lead, not a result. Settling it needs the false positives broken down by
-  the true class they came from, which is a rescoring job on the cluster.
-- **A common-site RFMix against FLARE comparison**, intersecting the two callers'
-  call sets before scoring. Until this exists, the caller comparison is
-  directional only.
-- **Runtime.** FLARE's 484 cells finished in far less wall time than RFMix's,
-  which is a real argument for FLARE that none of these figures captures. Pull
-  the per-task elapsed times out of `sacct` and add a panel.
+- **Re-run the Mexican-like confusion job** once the 2x2 chain is quiet, to
+  recover `NAT_PEL` chromosome 16. Nothing is damaged; the read raced a
+  concurrent write to the shared simulation directory.
+- **A common-site FLARE-across-panels comparison.** FLARE's `min-mac=50`
+  admits more markers as the panel grows, so its across-panel differences are
+  confounded with marker count. The RFMix-vs-FLARE comparison on shared
+  markers is done; this one, an intersection across panels within FLARE, is
+  not.
+- **The HGDP + PEL arm**, which would separate "add Peruvians to HGDP" from
+  "replace HGDP with Peruvians". Only the replacement has been run.
+- **Runtime.** FLARE finished its cells in far less wall time than RFMix,
+  which is a real argument for FLARE that none of these figures captures.
+  Pull the per-task elapsed times out of `sacct` and add a panel.
+

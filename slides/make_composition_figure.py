@@ -35,8 +35,8 @@ FLARE's min-mac=50 admits more markers as the panel grows, so FLARE cannot be
 compared across panels on a fixed denominator.
 
 Two caveats belong in the caption, not the plot. The homogeneous panel
-differs from the Peruvian panel on two axes at once, breadth (19 vs 1
-population) and ancestry homogeneity (Q >= 0.95 supervised ADMIXTURE filter
+differs from the Peruvian panel on two axes at once, breadth (18 vs 1
+population) and ancestry homogeneity (Q >= 0.94 supervised ADMIXTURE filter
 vs none), so a contrast between them bounds their combined effect, not
 breadth alone; HGDP vs PEL is the less confounded comparison -- HGDP is a
 third of PEL's size and still ahead -- and points the same way. The
@@ -224,6 +224,19 @@ def population_map():
     return pop
 
 
+def canonical_population(popname):
+    """One name per population, whatever project supplied the samples.
+
+    HGDP "Maya" and MXB "Maya" are the same people sequenced twice, and SGDP
+    writes it "Mayan". Counting labels instead of populations makes a panel
+    look more diverse than it is: the homogeneity panel carries 19 labels but
+    18 populations, and the MXB panels 12 labels but 11. The figure reports
+    populations; the table reports both, so the difference is checkable.
+    """
+    return {"Mayan": "Maya"}.get(popname.split(":", 1)[-1],
+                                 popname.split(":", 1)[-1])
+
+
 def _shade(hexcolour, step, n_steps):
     """Lighten a region's hue by its population's rank within that region.
 
@@ -288,7 +301,9 @@ def composition(pop, regions, ds):
 
         indig = [s for s in segs if s["region"] != EAS_REGION]
         out[panel] = {"n": len(ids), "segments": segs,
-                      "n_pops": len(indig),
+                      "n_labels": len(indig),
+                      "n_pops": len({canonical_population(s["pop"])
+                                     for s in indig}),
                       "n_regions": len({s["region"] for s in indig}),
                       "datasets": dtally,
                       "n_indig": sum(s["n"] for s in indig),
@@ -325,6 +340,17 @@ def _tint(hexcolour, frac):
 
 COHORTS = ["Brazilian-like", "Mexican-like"]
 DENS = [("WGS", "whole-genome sequence"), ("GSA_chip", "GSA array")]
+
+# Cells that cannot exist, as opposed to cells not yet run. The 50 Mexican
+# Biobank genomes are split 25 into the reference and 25 held out as donors,
+# with no overlap. The +50 MXB panel puts all 50 in the reference, so for the
+# Mexican-like cohort -- whose donors ARE those held-out MXB genomes -- every
+# one of its 25 MXB donors would sit inside the panel being tested. The
+# Brazilian-like cohort is unaffected: its donors are HGDP only, and its
+# overlap with that panel is zero. Labelling this "not run" would imply a
+# result still to come; there cannot be one.
+IMPOSSIBLE = {("Mexican-like", "NAT_HGDPMXB_FULL"):
+              "n/a—donor leak"}
 
 
 def _xrange(d, panels):
@@ -375,10 +401,13 @@ def _draw_block(axC, axes, d, comp, panels, show_x, star_everywhere=True):
                     continue
                 got = d.get((coh, dkey, panel))
                 if got is None:
-                    # label the absence once per row, not once per density
+                    # label the absence once per row, not once per density,
+                    # and say whether it is missing or impossible
                     if k == missing[0]:
-                        ax.text(pad, yi, "not run", va="center", ha="left",
-                                fontsize=8, style="italic", color="#97A0A8")
+                        ax.text(pad, yi,
+                                IMPOSSIBLE.get((coh, panel), "not run"),
+                                va="center", ha="left", fontsize=8,
+                                style="italic", color="#97A0A8")
                     continue
                 val, lo, hi, stars = got
                 ax.barh(yy, 100 * val, height=bh * 0.84, zorder=2,
@@ -502,13 +531,14 @@ def write_table(comp, order):
     with open(path, "w", newline="") as fh:
         w = csv.writer(fh, delimiter="\t")
         w.writerow(["panel", "label", "n_samples", "n_indigenous_american",
-                    "n_east_asian", "n_populations", "n_regions",
-                    "effective_n_populations", "n_unlabelled",
+                    "n_east_asian", "n_populations", "n_population_labels",
+                    "n_regions", "effective_n_populations", "n_unlabelled",
                     "by_dataset", "composition"])
         for p in order:
             c = comp[p]
             w.writerow([p, SHORT[p], c["n"], c["n_indig"],
-                        c["n"] - c["n_indig"], c["n_pops"], c["n_regions"],
+                        c["n"] - c["n_indig"], c["n_pops"], c["n_labels"],
+                        c["n_regions"],
                         f"{c['eff_pops']:.2f}", c["n_unlabelled"],
                         "; ".join(f"{d} {n}" for d, n in sorted(
                             c["datasets"].items(), key=lambda x: -x[1])),
@@ -575,7 +605,8 @@ def main():
     for p in order:
         c = comp[p]
         print(f"  {SHORT[p]:12} n={c['n']:4d}  Indigenous American="
-              f"{c['n_indig']:4d}  populations={c['n_pops']:3d}  "
+              f"{c['n_indig']:4d}  populations={c['n_pops']:3d} "
+              f"({c['n_labels']} labels)  "
               f"regions={c['n_regions']:2d}  effective={c['eff_pops']:5.2f}")
         print(f"               by archive: "
               + ", ".join(f"{d} {n}" for d, n in
